@@ -5,7 +5,7 @@
   let socket = null, stream = null, clientId = null, roomName = "", muted = false;
   const peers = new Map();
   const audioEls = new Map();
-  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] };
+  const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
   function renderMembers() {
     membersEl.replaceChildren();
@@ -113,7 +113,7 @@
           await handleSignal(msg.from, msg.data);
         } else if (msg.type === "error") {
           status(msg.message || "اتصال رد شد.");
-          leave(false);
+          leave();
         }
       };
       socket.onerror = () => status("ارتباط با سرور برقرار نشد.");
