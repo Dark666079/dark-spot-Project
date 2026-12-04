@@ -1,6 +1,12 @@
 function connectSocket() {
   if (socket) socket.disconnect();
   socket = io();
+  setChatConnectionState("reconnecting");
+  socket.on("connect", () => {
+    setChatConnectionState("online");
+    flushChatOutbox();
+  });
+  socket.on("disconnect", () => setChatConnectionState(navigator.onLine ? "reconnecting" : "offline"));
   socket.on("chat:message", addMessage);
   socket.on("members:presence", loadMembers);
   socket.on("members:media-snapshot", ({ participants = [] }) => { memberMediaStates.clear(); participants.forEach(p => memberMediaStates.set(p.userId, { audioEnabled:p.audioEnabled === true, videoEnabled:p.videoEnabled === true, inCall:true })); loadMembers(); });
@@ -56,6 +62,7 @@ function connectSocket() {
     $("newUsername").value = "";
   });
   socket.on("connect_error", (error) => {
+    setChatConnectionState("reconnecting");
     if (error.message === "AUTH_REQUIRED") socket.disconnect();
   });
 }
