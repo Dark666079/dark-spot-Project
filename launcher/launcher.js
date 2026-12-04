@@ -28,6 +28,7 @@ if (!userColumns.some((column) => column.name === "suspended_at")) db.exec("ALTE
 
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.LAUNCHER_PORT || 4317);
+const APP_PORT = Number(process.env.PORT || 3000);
 const token = crypto.randomBytes(32).toString("hex");
 const browserSessions = new Map();
 const loginAttempts = new Map();
@@ -41,6 +42,11 @@ let lastExit = null;
 let stopping = false;
 let startPromise = null;
 let stopPromise = null;
+let tunnel = null;
+let tunnelUrl = null;
+let tunnelStartPromise = null;
+let tunnelStopPromise = null;
+let tunnelOutput = "";
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   throw new Error("LAUNCHER_PORT must be a valid TCP port.");
@@ -49,29 +55,29 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 const page = () => `<!doctype html><html lang="fa" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10131b"><title>Dark-Spot | کنترل سرور</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f3f5fa;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:18px}main{width:min(100%,460px);background:#1b2130;border:1px solid #30394c;border-radius:18px;padding:25px;box-shadow:0 18px 60px #0005}h1{font-size:23px;margin:0 0 8px}.muted{color:#aeb8ca;font-size:13px;line-height:2}label{display:block;margin:14px 0 6px;font-size:13px;color:#cbd4e4}input{width:100%;padding:13px;border:1px solid #3b465b;border-radius:9px;background:#111722;color:white;font-size:15px}button{border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:bold;cursor:pointer;color:white;width:100%;margin-top:12px}#login{background:#713d55}#start{background:#247b59}#stop{background:#8e3b47}button:disabled{opacity:.4;cursor:not-allowed}.status{margin:22px 0 14px;padding:15px;border-radius:12px;background:#111722;display:flex;justify-content:space-between;align-items:center}.state{display:flex;align-items:center;gap:9px;font-weight:bold}.dot{width:10px;height:10px;border-radius:50%;background:#d6a34c}.dot.on{background:#36c98b}.dot.busy{background:#64a9ed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}#message{min-height:48px;margin-top:16px;padding:10px 12px;border-radius:9px;background:#111722;color:#c4d0e2;font-size:13px;line-height:1.9;white-space:pre-wrap}#details{margin-top:10px;color:#8f9bb0;font-size:11px;direction:ltr;text-align:left;overflow-wrap:anywhere}footer{margin-top:17px;color:#8490a4;font-size:11px;line-height:1.8}.hidden{display:none!important}.hint{margin-top:10px}
+*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f3f5fa;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:18px}main{width:min(100%,460px);background:#1b2130;border:1px solid #30394c;border-radius:18px;padding:25px;box-shadow:0 18px 60px #0005}h1{font-size:23px;margin:0 0 8px}.muted{color:#aeb8ca;font-size:13px;line-height:2}label{display:block;margin:14px 0 6px;font-size:13px;color:#cbd4e4}input{width:100%;padding:13px;border:1px solid #3b465b;border-radius:9px;background:#111722;color:white;font-size:15px}button{border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:bold;cursor:pointer;color:white;width:100%;margin-top:12px}#login{background:#713d55}#start{background:#247b59}#stop{background:#8e3b47}button:disabled{opacity:.4;cursor:not-allowed}#publicLink{background:#713d55}#copyLink{background:#34445f}.public-url{direction:ltr;text-align:left;overflow-wrap:anywhere;color:#8ee0ba;font-size:12px;margin-top:10px}.status{margin:22px 0 14px;padding:15px;border-radius:12px;background:#111722;display:flex;justify-content:space-between;align-items:center}.state{display:flex;align-items:center;gap:9px;font-weight:bold}.dot{width:10px;height:10px;border-radius:50%;background:#d6a34c}.dot.on{background:#36c98b}.dot.busy{background:#64a9ed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}#message{min-height:48px;margin-top:16px;padding:10px 12px;border-radius:9px;background:#111722;color:#c4d0e2;font-size:13px;line-height:1.9;white-space:pre-wrap}#details{margin-top:10px;color:#8f9bb0;font-size:11px;direction:ltr;text-align:left;overflow-wrap:anywhere}footer{margin-top:17px;color:#8490a4;font-size:11px;line-height:1.8}.hidden{display:none!important}.hint{margin-top:10px}
 </style></head><body><main><h1>Dark-Spot</h1><div class="muted">پنل کنترل محلی سرور — ورود فقط برای Owner</div>
 <section id="loginPanel"><label for="username">نام کاربری Owner</label><input id="username" autocomplete="username" maxlength="20"><label for="password">رمز عبور Owner</label><input id="password" type="password" autocomplete="current-password"><div id="setupFields" class="hidden"><label for="setupToken">کلید راه‌اندازی اولیه</label><input id="setupToken" type="password" autocomplete="off"><p class="muted hint">فقط وقتی هنوز حساب Owner ساخته نشده است. کلید داخل فایل OWNER-SETUP-KEY.txt قرار دارد.</p></div><button id="login" type="button">ورود امن</button></section>
-<section id="controlPanel" class="hidden"><div class="status"><span>وضعیت سرور</span><strong class="state"><i id="dot" class="dot"></i><span id="stateText">در حال بررسی...</span></strong></div><div class="actions"><button id="start" type="button">روشن کردن سرور</button><button id="stop" type="button">خاموش کردن سرور</button></div><button id="logout" type="button">خروج و خاموش‌کردن سرور</button></section>
+<section id="controlPanel" class="hidden"><div class="status"><span>وضعیت سرور</span><strong class="state"><i id="dot" class="dot"></i><span id="stateText">در حال بررسی...</span></strong></div><div class="actions"><button id="start" type="button">روشن کردن سرور</button><button id="stop" type="button">خاموش کردن سرور</button></div><button id="publicLink" type="button" disabled>فعال‌کردن لینک عمومی</button><div id="publicUrl" class="public-url"></div><button id="copyLink" type="button" class="hidden">کپی لینک عمومی</button><button id="logout" type="button">خروج و خاموش‌کردن سرور</button></section>
 <div id="message" role="status" aria-live="polite">این پنل فقط روی همین لپ‌تاپ در دسترس است.</div><div id="details"></div><footer>پنل را باز نگه دار. با بسته‌شدن پنل یا قطع ارتباط بیش از ۳۰ ثانیه، سرور خودکار خاموش می‌شود.</footer></main>
 <script>"use strict";
-const loginPanel=document.getElementById("loginPanel"),controlPanel=document.getElementById("controlPanel"),message=document.getElementById("message"),stateText=document.getElementById("stateText"),dot=document.getElementById("dot"),details=document.getElementById("details"),loginButton=document.getElementById("login"),startButton=document.getElementById("start"),stopButton=document.getElementById("stop");let busy=false,authenticated=false;
+const loginPanel=document.getElementById("loginPanel"),controlPanel=document.getElementById("controlPanel"),message=document.getElementById("message"),stateText=document.getElementById("stateText"),dot=document.getElementById("dot"),details=document.getElementById("details"),loginButton=document.getElementById("login"),startButton=document.getElementById("start"),stopButton=document.getElementById("stop"),publicButton=document.getElementById("publicLink"),publicUrl=document.getElementById("publicUrl"),copyButton=document.getElementById("copyLink");let busy=false,authenticated=false;
 async function request(url,options={}){const response=await fetch(url,{...options,cache:"no-store",credentials:"same-origin",headers:{"content-type":"application/json",...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||data.error||"درخواست ناموفق بود");return data;}
 function showControl(){authenticated=true;loginPanel.classList.add("hidden");controlPanel.classList.remove("hidden");message.textContent="ورود Owner تأیید شد. پنل را باز نگه دار.";}
 function showLogin(){authenticated=false;controlPanel.classList.add("hidden");loginPanel.classList.remove("hidden");}
-function showStatus(data){const active=data.running;stateText.textContent=data.starting?"در حال روشن‌شدن...":data.stopping?"در حال خاموش‌شدن...":active?"روشن":"خاموش";dot.className="dot"+(active?" on":(data.starting||data.stopping?" busy":""));startButton.disabled=busy||active||data.starting||data.stopping;stopButton.disabled=busy||(!active&&!data.starting)||data.stopping;details.textContent=data.pid?"PID: "+data.pid:(data.lastExit?"آخرین خروج: "+data.lastExit:"");}
+function showStatus(data){const active=data.running;stateText.textContent=data.starting?"در حال روشن‌شدن...":data.stopping?"در حال خاموش‌شدن...":active?"روشن":"خاموش";dot.className="dot"+(active?" on":(data.starting||data.stopping?" busy":""));startButton.disabled=busy||active||data.starting||data.stopping;stopButton.disabled=busy||(!active&&!data.starting)||data.stopping;details.textContent=data.pid?"PID: "+data.pid:(data.lastExit?"آخرین خروج: "+data.lastExit:"");publicButton.disabled=busy||!active||data.starting||data.stopping||data.tunnelStarting;publicButton.textContent=data.tunnelRunning?"خاموش‌کردن لینک عمومی":"فعال‌کردن لینک عمومی";publicUrl.textContent=data.publicUrl||"";copyButton.classList.toggle("hidden",!data.publicUrl);}
 async function refresh(){if(!authenticated)return;try{showStatus(await request("/control/status"));}catch(error){if(error.message==="AUTH_REQUIRED"){showLogin();message.textContent="نشست کنترل منقضی شد؛ دوباره وارد شو.";}else message.textContent="ارتباط با پنل قطع شده است: "+error.message;}}
 async function heartbeat(){if(!authenticated)return;try{await request("/control/heartbeat",{method:"POST",body:"{}"});}catch(_){showLogin();}}
 async function act(action){if(busy)return;busy=true;startButton.disabled=true;stopButton.disabled=true;message.textContent=action==="start"?"در حال راه‌اندازی سرور...":"در حال خاموش‌کردن سرور...";try{const data=await request("/control/"+action,{method:"POST",body:"{}"});message.textContent=data.message||"عملیات انجام شد.";}catch(error){message.textContent="خطا: "+error.message;}finally{busy=false;await refresh();}}
 loginButton.addEventListener("click",async()=>{loginButton.disabled=true;message.textContent="در حال بررسی اطلاعات ورود...";try{await request("/control/login",{method:"POST",body:JSON.stringify({username:document.getElementById("username").value,password:document.getElementById("password").value,setupToken:document.getElementById("setupToken").value})});document.getElementById("password").value="";document.getElementById("setupToken").value="";showControl();await refresh();}catch(error){message.textContent="ورود ناموفق: "+error.message;}finally{loginButton.disabled=false;}});
-startButton.addEventListener("click",()=>act("start"));stopButton.addEventListener("click",()=>act("stop"));document.getElementById("logout").addEventListener("click",async()=>{try{await request("/control/logout",{method:"POST",body:"{}"});message.textContent="از پنل خارج شدی و سرور خاموش شد.";}catch(error){message.textContent=error.message;}showLogin();});
+startButton.addEventListener("click",()=>act("start"));stopButton.addEventListener("click",()=>act("stop"));publicButton.addEventListener("click",async()=>{if(busy)return;busy=true;publicButton.disabled=true;try{const current=await request("/control/status");const data=await request("/control/public-link",{method:"POST",body:JSON.stringify({enabled:!current.tunnelRunning})});message.textContent=data.message||"وضعیت لینک عمومی تغییر کرد.";}catch(error){message.textContent="خطا: "+error.message;}finally{busy=false;await refresh();}});copyButton.addEventListener("click",async()=>{if(!publicUrl.textContent)return;try{await navigator.clipboard.writeText(publicUrl.textContent);message.textContent="لینک عمومی کپی شد.";}catch(_){message.textContent="کپی خودکار ممکن نشد؛ لینک را دستی انتخاب کن.";}});document.getElementById("logout").addEventListener("click",async()=>{try{await request("/control/logout",{method:"POST",body:"{}"});message.textContent="از پنل خارج شدی و سرور خاموش شد.";}catch(error){message.textContent=error.message;}showLogin();});
 async function initialize(){try{const data=await request("/control/session");if(data.authenticated){showControl();await refresh();}else{showLogin();document.getElementById("setupFields").classList.toggle("hidden",!data.needsSetup);}}catch(_){showLogin();}}
 initialize();setInterval(()=>{refresh();heartbeat();},5000);window.addEventListener("pagehide",()=>{if(authenticated)fetch("/control/heartbeat",{method:"POST",keepalive:true,credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({closing:true})}).catch(()=>{});});
 </script></body></html>`;
 
 function status() {
   const running = Boolean(child && child.exitCode === null && child.signalCode === null);
-  return { running, starting: Boolean(startPromise), stopping, pid: running ? child.pid : null, lastExit };
+  return { running, starting: Boolean(startPromise), stopping, pid: running ? child.pid : null, lastExit, tunnelRunning:Boolean(tunnel&&tunnel.exitCode===null), tunnelStarting:Boolean(tunnelStartPromise), publicUrl:tunnelUrl };
 }
 
 function startServer() {
@@ -192,7 +198,61 @@ function stopServer() {
   return stopPromise;
 }
 
-function send(res, code, value) {
+
+function startTunnel() {
+  if (tunnelStartPromise) return tunnelStartPromise;
+  if (!child || child.exitCode !== null) return Promise.resolve({ok:false,message:"ابتدا سرور اصلی را روشن کن."});
+  if (tunnel && tunnel.exitCode === null && tunnelUrl) return Promise.resolve({ok:true,publicUrl:tunnelUrl,message:"لینک عمومی از قبل فعال است."});
+  tunnelUrl = null;
+  tunnelOutput = "";
+  tunnelStartPromise = new Promise((resolve) => {
+    let settled = false;
+    let timer;
+    const finish = (result) => { if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve(result); };
+    let proc;
+    try {
+      proc = spawn("cloudflared", ["tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:"+APP_PORT], {cwd:ROOT,windowsHide:true,stdio:["ignore","pipe","pipe"]});
+    } catch(error) {
+      finish({ok:false,message:"Cloudflared نصب نیست. در PowerShell دستور winget install --id Cloudflare.cloudflared -e را اجرا کن."});
+      return;
+    }
+    tunnel=proc;
+    const consume=(chunk)=>{
+      tunnelOutput=(tunnelOutput+chunk.toString()).slice(-12000);
+      const match=tunnelOutput.match(/https:\/\/[-a-z0-9]+\.trycloudflare\.com/i);
+      if(match){tunnelUrl=match[0];finish({ok:true,publicUrl:tunnelUrl,message:"لینک عمومی فعال شد. این لینک موقت است و با خاموش‌شدن تونل از کار می‌افتد."});}
+    };
+    proc.stdout.on("data",consume);proc.stderr.on("data",consume);
+    proc.once("error",(error)=>{
+      if(tunnel===proc)tunnel=null;
+      finish({ok:false,message:error.code==="ENOENT"?"Cloudflared نصب نیست. در PowerShell دستور winget install --id Cloudflare.cloudflared -e را اجرا کن.":"اجرای تونل ممکن نشد: "+error.message});
+    });
+    proc.once("exit",(code)=>{
+      if(tunnel===proc)tunnel=null;
+      tunnelUrl=null;
+      if(!settled)finish({ok:false,message:"تونل عمومی شروع نشد. "+tunnelOutput.trim().slice(-900)});
+    });
+    timer=setTimeout(()=>finish({ok:false,message:"تونل در زمان مقرر آماده نشد. "+tunnelOutput.trim().slice(-900)}),30000);
+    timer.unref();
+  }).finally(()=>{tunnelStartPromise=null;});
+  return tunnelStartPromise;
+}
+function stopTunnel() {
+  if(tunnelStopPromise)return tunnelStopPromise;
+  const current=tunnel;
+  tunnelUrl=null;
+  if(!current||current.exitCode!==null){tunnel=null;return Promise.resolve({ok:true,stopped:false});}
+  tunnelStopPromise=new Promise((resolve)=>{
+    let done=false;
+    const finish=()=>{if(done)return;done=true;if(tunnel===current)tunnel=null;resolve({ok:true,stopped:true});};
+    current.once("exit",finish);
+    current.kill("SIGTERM");
+    const timer=setTimeout(()=>{if(current.exitCode===null)current.kill("SIGKILL");finish();},4000);
+    timer.unref();
+  }).finally(()=>{tunnelStopPromise=null;});
+  return tunnelStopPromise;
+}
+\nfunction send(res, code, value) {
   res.writeHead(code, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
@@ -260,7 +320,7 @@ const server = http.createServer((req, res) => {
     if(!authorized(req))return send(res,403,{error:"INVALID_CONTROL_TOKEN"});
     stopServer().then(result=>send(res,200,result)).catch(error=>send(res,500,{error:"STOP_FAILED",message:error.message}));return;
   }
-  if(req.method==="GET"&&req.url==="/control/status"){if(!requireBrowserSession(req,res))return;return send(res,200,status());}
+  if(req.method==="GET"&&req.url==="/control/status"){if(!requireBrowserSession(req,res))return;return send(res,200,status());}\n  if(req.method==="POST"&&req.url==="/control/public-link"){if(!requireBrowserSession(req,res))return;let body="";req.on("data",chunk=>{body+=chunk;if(body.length>2048)req.destroy();});req.on("end",async()=>{try{const input=JSON.parse(body||"{}");if(typeof input.enabled!=="boolean")return send(res,400,{error:"INVALID_REQUEST"});const result=input.enabled?await startTunnel():await stopTunnel();return send(res,result.ok?200:503,result);}catch(error){return send(res,500,{error:"TUNNEL_CONTROL_FAILED",message:error.message});}});return;}
   if(req.method==="POST"&&req.url==="/control/heartbeat"){const current=requireBrowserSession(req,res);if(!current)return;current.session.lastSeen=Date.now();return send(res,200,{ok:true});}
   if(req.method==="POST"&&req.url==="/control/logout"){
     const current=requireBrowserSession(req,res);if(!current)return;browserSessions.delete(current.key);clearSessionCookie(res);
