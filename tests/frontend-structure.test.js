@@ -41,7 +41,10 @@ test("styles are separated by responsibility and loaded in order", () => {
     assert.ok(fs.existsSync(path.join(root, "client", "css", file)), file + " should exist");
   }
   assert.ok(!read("client/css/base.css").includes("IMG_20261125_032835_749.jpg"));
-  assert.ok(read("client/css/auth.css").includes('url("/IMG_20261125_032835_749.jpg")'));
+  const authCss = read("client/css/auth.css");
+  assert.ok(authCss.includes('url("/IMG_20261125_032835_749.jpg")'));
+  assert.match(authCss, /aspect-ratio:\s*3\s*\/\s*2/);
+  assert.match(authCss, /#forgotPasswordButton\s*\{[^}]*position:\s*absolute;[^}]*top:\s*65\.2%/s);
 });
 
 test("sign-in and account creation are distinct states", () => {
@@ -50,7 +53,7 @@ test("sign-in and account creation are distinct states", () => {
   const auth = read("client/js/auth.js");
   assert.match(auth, /function setAuthMode\(mode\)/);
   assert.match(auth, /authenticate\(authMode\)/);
-  assert.match(auth, /if \(authMode === "register"\) setAuthMode\("login"\)/);
+  assert.match(auth, /\$\("loginButton"\)\.addEventListener\("click", \(\) => authenticate\("login"\)\)/);
 });
 
 test("account recovery is separate from account creation and explains verification", () => {
