@@ -20,7 +20,7 @@ const {
 } = require("./config");
 const db = require("./db");
 const { createInvitationRouter } = require("./modules/invitations");
-const { requireAuth, requireOwner } = require("./middleware/auth");
+const { requireAuth, requireAdmin, requireOwner } = require("./middleware/auth");
 const { registerRealtime } = require("./realtime");
 const { SQLiteSessionStore } = require("./session-store");
 
@@ -107,6 +107,13 @@ const accountChangeLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "ACCOUNT_CHANGE_RATE_LIMITED" }
+});
+const memberManagementLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "MEMBER_MANAGEMENT_RATE_LIMITED" }
 });
 app.use(express.static(CLIENT_DIR));
 app.use("/api", createInvitationRouter({ db, requireAuth, requireOwner, maxUsers: MAX_USERS }));
@@ -263,6 +270,7 @@ app.post("/api/login", loginLimiter, async (req, res) => {
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
     return res.status(401).json({ error: "INVALID_CREDENTIALS" });
   }
+  if (user.suspended_at) return res.status(403).json({ error: "ACCOUNT_SUSPENDED" });
 
   req.session.regenerate((error) => {
     if (error) return res.status(500).json({ error: "SESSION_ERROR" });
@@ -410,11 +418,67 @@ app.delete("/api/messages/:id", requireAuth, (req, res) => {
   res.json({ ok: true, id: messageId });
 });
 
-app.get("/api/users", requireAuth, requireOwner, (_req, res) => {
-  const users = db.prepare(
-    "SELECT id, username, role, created_at AS createdAt FROM users ORDER BY id"
-  ).all();
+app.get("/api/users", requireAuth, requireAdmin, (req, res) => {
+  const users = req.session.user.role === "owner"
+    ? db.prepare("SELECT id, username, role, created_at AS createdAt, suspended_at AS suspendedAt FROM users ORDER BY id").all()
+    : db.prepare("SELECT id, username, role, created_at AS createdAt, suspended_at AS suspendedAt FROM users WHERE role = 'member' ORDER BY id").all();
   res.json({ users });
+});
+
+app.post("/api/users", requireAuth, requireAdmin, memberManagementLimiter, async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  if (!validateCredentials(username, password, res)) return;
+  try {
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = db.transaction(() => {
+      const count = db.prepare("SELECT COUNT(*) AS count FROM users").get().count;
+      if (count >= MAX_USERS) {
+        const error = new Error("USER_LIMIT");
+        error.code = "USER_LIMIT";
+        throw error;
+      }
+      const reserved = db.prepare(
+        "SELECT id FROM account_change_requests WHERE proposed_username = ? COLLATE NOCASE AND status = 'pending' AND change_type = 'username'"
+      ).get(username);
+      if (reserved) {
+        const error = new Error("USERNAME_TAKEN");
+        error.code = "USERNAME_TAKEN";
+        throw error;
+      }
+      const result = db.prepare(
+        "INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'member')"
+      ).run(username, passwordHash);
+      return db.prepare("SELECT id, username, role FROM users WHERE id = ?").get(result.lastInsertRowid);
+    }).immediate();
+    res.status(201).json({ user: publicUser(user) });
+  } catch (error) {
+    if (error.code === "USER_LIMIT") return res.status(403).json({ error: "USER_LIMIT" });
+    if (error.code === "USERNAME_TAKEN" || String(error.code).startsWith("SQLITE_CONSTRAINT")) {
+      return res.status(409).json({ error: "USERNAME_TAKEN" });
+    }
+    console.error(error);
+    res.status(500).json({ error: "SERVER_ERROR" });
+  }
+});
+
+app.patch("/api/users/:id/suspension", requireAuth, requireAdmin, memberManagementLimiter, (req, res) => {
+  if (typeof req.body.suspended !== "boolean") return res.status(400).json({ error: "INVALID_SUSPENSION_STATE" });
+  const targetUserId = Number(req.params.id);
+  if (!Number.isSafeInteger(targetUserId) || targetUserId < 1) return res.status(400).json({ error: "USER_NOT_FOUND" });
+  const actor = req.session.user;
+  if (targetUserId === actor.id) return res.status(403).json({ error: "CANNOT_SUSPEND_SELF" });
+  const target = db.prepare("SELECT id, role FROM users WHERE id = ?").get(targetUserId);
+  if (!target || target.role === "owner" || (actor.role === "admin" && target.role !== "member")) {
+    return res.status(target ? 403 : 404).json({ error: target ? "CANNOT_SUSPEND_ROLE" : "USER_NOT_FOUND" });
+  }
+  const suspendedAt = req.body.suspended ? nowIso() : null;
+  const result = db.prepare(
+    "UPDATE users SET suspended_at = ?, auth_version = auth_version + 1 WHERE id = ?"
+  ).run(suspendedAt, targetUserId);
+  if (!result.changes) return res.status(404).json({ error: "USER_NOT_FOUND" });
+  io.in("user-" + targetUserId).disconnectSockets(true);
+  res.json({ ok: true, suspended: req.body.suspended });
 });
 
 app.patch("/api/users/:id/role", requireAuth, requireOwner, (req, res) => {
