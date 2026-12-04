@@ -3,6 +3,9 @@ function connectSocket() {
   socket = io();
   socket.on("chat:message", addMessage);
   socket.on("members:presence", loadMembers);
+  socket.on("members:media-snapshot", ({ participants = [] }) => { memberMediaStates.clear(); participants.forEach(p => memberMediaStates.set(p.userId, { audioEnabled:p.audioEnabled === true, videoEnabled:p.videoEnabled === true, inCall:true })); loadMembers(); });
+  socket.on("call:participant-joined", ({ participant }) => { if (participant) { memberMediaStates.set(participant.userId, { audioEnabled:participant.audioEnabled === true, videoEnabled:participant.videoEnabled === true, inCall:true }); loadMembers(); if (inCall) ensurePeer(participant); } });
+  socket.on("call:participant-left", ({ userId }) => { memberMediaStates.delete(userId); loadMembers(); });
   socket.on("chat:updated", updateMessage);
   socket.on("chat:deleted", ({ id }) => deleteMessage(id));
   socket.on("call:joined", handleCallJoined);
@@ -14,6 +17,8 @@ function connectSocket() {
   });
   socket.on("call:participant-left", ({ userId }) => closePeer(userId));
   socket.on("call:media-state", (state) => {
+    memberMediaStates.set(state.userId, { audioEnabled:state.audioEnabled === true, videoEnabled:state.videoEnabled === true, inCall:true });
+    loadMembers();
     const tile = remoteTiles.get(state.userId);
     if (!tile) return;
     tile.audioBlockedByHost = state.audioBlockedByHost === true;
