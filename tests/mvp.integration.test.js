@@ -326,6 +326,20 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   });
   assert.equal(adminCannotSuspendOwner.status, 403);
 
+  const adminCannotSuspendSelf = await request("/api/users/" + member.id + "/suspension", {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ suspended: true })
+  });
+  assert.equal(adminCannotSuspendSelf.status, 403);
+
+  const preSuspendLogin = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin_created", password: "created-member-password-123" })
+  });
+  assert.equal(preSuspendLogin.status, 200);
+  const preSuspendCookie = cookieFrom(preSuspendLogin);
+
   const suspendMember = await request("/api/users/" + adminCreatedUser.id + "/suspension", {
     method: "PATCH",
     headers: { cookie: adminCookie, "content-type": "application/json" },
@@ -338,6 +352,8 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   });
   assert.equal(suspendedLogin.status, 403);
   assert.equal((await suspendedLogin.json()).error, "ACCOUNT_SUSPENDED");
+  const staleSuspendedSession = await request("/api/me", { headers: { cookie: preSuspendCookie } });
+  assert.equal(staleSuspendedSession.status, 401);
 
   const restoreMember = await request("/api/users/" + adminCreatedUser.id + "/suspension", {
     method: "PATCH",
