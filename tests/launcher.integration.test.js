@@ -115,8 +115,8 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
     headers: { Origin: appBase, "content-type": "application/json" },
     body: JSON.stringify({
       setupToken: "launcher-test-owner-setup-token-long-enough-123456",
-      username: "control-owner",
-      password: "control-owner-password-123"
+      username: "control_owner",
+      password: "control_owner-password-123"
     })
   });
   assert.equal(ownerSetup.status, 201, output);
@@ -151,7 +151,7 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   const ownerLogin = await fetch(base + "/control/login", {
     method: "POST",
     headers: { Origin: base, "content-type": "application/json" },
-    body: JSON.stringify({ username: "control-owner", password: "control-owner-password-123" })
+    body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123" })
   });
   assert.equal(ownerLogin.status, 200, output);
   const ownerCookie = (ownerLogin.headers.get("set-cookie") || "").split(";")[0];
