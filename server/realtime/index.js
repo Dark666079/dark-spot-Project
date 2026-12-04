@@ -49,7 +49,7 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
       ).run(user.id, currentUser.username, body);
 
       const message = db.prepare(
-        "SELECT id, user_id AS userId, username, body, created_at AS createdAt, edited_at AS editedAt FROM messages WHERE id = ?"
+        "SELECT id, user_id AS userId, username, body, created_at AS createdAt, edited_at AS editedAt, media_file AS mediaFile, media_name AS mediaName, media_mime AS mediaMime, media_size AS mediaSize FROM messages WHERE id = ?"
       ).get(result.lastInsertRowid);
       io.to("main-room").emit("chat:message", message);
     });
