@@ -12,178 +12,111 @@ function updateCallControls() {
 function renderHostControls(tile, userId) {
   if (currentUser?.role !== "owner") return;
   if (!tile.hostControls) {
-    tile.hostControls = document.createElement("div");
-    tile.hostControls.className = "host-media-controls";
-    tile.audioControl = document.createElement("button");
-    tile.videoControl = document.createElement("button");
-    tile.audioControl.type = tile.videoControl.type = "button";
-    tile.audioControl.className = tile.videoControl.className = "quiet-button";
-    tile.hostControls.append(tile.audioControl, tile.videoControl);
-    tile.root.append(tile.hostControls);
+    tile.hostControls = document.createElement("div"); tile.hostControls.className = "host-media-controls";
+    tile.audioControl = document.createElement("button"); tile.videoControl = document.createElement("button");
+    tile.audioControl.type = tile.videoControl.type = "button"; tile.audioControl.className = tile.videoControl.className = "quiet-button";
+    tile.hostControls.append(tile.audioControl, tile.videoControl); tile.root.append(tile.hostControls);
     tile.audioControl.addEventListener("click", () => socket.emit("call:moderate-media", { targetUserId: userId, kind: "audio", blocked: !tile.audioBlockedByHost }));
     tile.videoControl.addEventListener("click", () => socket.emit("call:moderate-media", { targetUserId: userId, kind: "video", blocked: !tile.videoBlockedByHost }));
   }
   tile.audioControl.textContent = callText(tile.audioBlockedByHost ? "hostUnmuteAudio" : "hostMuteAudio");
   tile.videoControl.textContent = callText(tile.videoBlockedByHost ? "hostEnableVideo" : "hostDisableVideo");
 }
+function createVideoTile(userId, username, isLocal = false, participant = {}) {
+  const root = document.createElement("div"); root.className = "video-tile" + (isLocal ? " local-video-tile" : "");
+  const video = document.createElement("video"); video.autoplay = true; video.playsInline = true; video.muted = isLocal;
+  const label = document.createElement("span"); label.className = "video-label"; label.textContent = username + (isLocal ? (language === "fa" ? " · شما" : " · You") : "");
+  const placeholder = document.createElement("span"); placeholder.className = "video-placeholder"; placeholder.textContent = language === "fa" ? "دوربین خاموش است" : "Camera is off";
+  root.append(video, placeholder, label); $("videoGrid").append(root);
+  return { root, video, label, placeholder, username, audioBlockedByHost: participant.audioBlockedByHost === true, videoBlockedByHost: participant.videoBlockedByHost === true };
+}
+function ensureLocalTile() {
+  let tile = remoteTiles.get("local");
+  if (!tile) { tile = createVideoTile(currentUser.id, currentUser.username, true); remoteTiles.set("local", tile); }
+  if (localStream && localStream.getVideoTracks().length) {
+    tile.video.srcObject = localStream; tile.placeholder.hidden = true; tile.video.play().catch(() => {});
+  } else { tile.video.srcObject = null; tile.placeholder.hidden = false; }
+  return tile;
+}
 function ensureTile(userId, username, participant = {}) {
   let tile = remoteTiles.get(userId);
   if (tile) return tile;
-  const root = document.createElement("div"); root.className = "video-tile";
-  const video = document.createElement("video"); video.autoplay = true; video.playsInline = true;
-  const label = document.createElement("span"); label.className = "video-label"; label.textContent = username;
-  const placeholder = document.createElement("span"); placeholder.className = "video-placeholder"; placeholder.textContent = username;
-  root.append(video, placeholder, label); $("videoGrid").append(root);
-  tile = { root, video, label, placeholder, username, audioBlockedByHost: participant.audioBlockedByHost === true, videoBlockedByHost: participant.videoBlockedByHost === true };
-  remoteTiles.set(userId, tile);
-  renderHostControls(tile, userId);
-  return tile;
+  tile = createVideoTile(userId, username, false, participant);
+  remoteTiles.set(userId, tile); renderHostControls(tile, userId); return tile;
 }
 function closePeer(userId) {
-  const peer = peerConnections.get(userId);
-  if (peer?.pc) peer.pc.close();
-  peerConnections.delete(userId);
-  const tile = remoteTiles.get(userId);
-  if (tile) tile.root.remove();
-  remoteTiles.delete(userId);
+  const peer = peerConnections.get(userId); if (peer?.pc) peer.pc.close(); peerConnections.delete(userId);
+  const tile = remoteTiles.get(userId); if (tile) tile.root.remove(); remoteTiles.delete(userId);
 }
 function ensurePeer(participant) {
   if (!inCall || participant.userId === currentUser.id || peerConnections.has(participant.userId)) return peerConnections.get(participant.userId);
-  const peerId = participant.userId;
-  const pc = new RTCPeerConnection({ iceServers });
-  const state = { pc, makingOffer: false, ignoreOffer: false, polite: currentUser.id > peerId, pendingCandidates: [] };
+  const peerId = participant.userId, pc = new RTCPeerConnection({ iceServers });
+  const state = { pc, makingOffer:false, ignoreOffer:false, polite:currentUser.id > peerId, pendingCandidates:[] };
   peerConnections.set(peerId, state);
   if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
   const tile = ensureTile(peerId, participant.username, participant);
   pc.ontrack = (event) => {
     const [stream] = event.streams;
-    if (stream) {
-      tile.video.srcObject = stream;
-      tile.placeholder.hidden = true;
-      tile.video.play().catch(() => {});
-    }
+    if (stream) { tile.video.srcObject = stream; const hasVideo = stream.getVideoTracks().some(track => track.readyState === "live" && track.enabled); tile.placeholder.hidden = hasVideo; tile.video.play().catch(() => {}); }
   };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "failed" && !state.iceRestartAttempted) {
-      state.iceRestartAttempted = true;
-      try { pc.restartIce(); }
-      catch (error) { console.warn("ICE restart failed", error); closePeer(peerId); }
-    } else if (pc.connectionState === "closed") {
-      closePeer(peerId);
-    }
+    if (pc.connectionState === "failed" && !state.iceRestartAttempted) { state.iceRestartAttempted = true; try { pc.restartIce(); } catch (error) { console.warn("ICE restart failed", error); closePeer(peerId); } }
+    else if (pc.connectionState === "closed") closePeer(peerId);
   };
-  pc.onicecandidate = (event) => {
-    if (event.candidate && socket?.connected) socket.emit("call:signal", { targetUserId: peerId, signal: { candidate: event.candidate } });
-  };
-  pc.onnegotiationneeded = async () => {
-    try {
-      state.makingOffer = true;
-      await pc.setLocalDescription();
-      socket.emit("call:signal", { targetUserId: peerId, signal: { description: pc.localDescription } });
-    } catch (error) { console.warn("Call negotiation failed", error); }
-    finally { state.makingOffer = false; }
-  };
+  pc.onicecandidate = (event) => { if (event.candidate && socket?.connected) socket.emit("call:signal", { targetUserId:peerId, signal:{ candidate:event.candidate } }); };
+  pc.onnegotiationneeded = async () => { try { state.makingOffer = true; await pc.setLocalDescription(); socket.emit("call:signal", { targetUserId:peerId, signal:{ description:pc.localDescription } }); } catch (error) { console.warn("Call negotiation failed", error); } finally { state.makingOffer = false; } };
   return state;
 }
 async function handleSignal(fromUserId, signal) {
-  if (!inCall) return;
-  const state = peerConnections.get(fromUserId);
-  if (!state) return;
-  const pc = state.pc;
+  if (!inCall) return; const state = peerConnections.get(fromUserId); if (!state) return; const pc = state.pc;
   try {
     if (signal.description) {
-      const description = signal.description;
-      const readyForOffer = !state.makingOffer && (pc.signalingState === "stable" || state.isSettingRemoteAnswerPending);
-      const offerCollision = description.type === "offer" && !readyForOffer;
-      state.ignoreOffer = !state.polite && offerCollision;
-      if (state.ignoreOffer) {
-        state.pendingCandidates.length = 0;
-        return;
-      }
-      state.isSettingRemoteAnswerPending = description.type === "answer";
-      await pc.setRemoteDescription(description);
-      state.isSettingRemoteAnswerPending = false;
-      if (state.pendingCandidates.length) {
-        const queued = state.pendingCandidates.splice(0);
-        for (const candidate of queued) {
-          try { await pc.addIceCandidate(candidate); }
-          catch (error) { if (!state.ignoreOffer) throw error; }
-        }
-      }
-      if (description.type === "offer") {
-        await pc.setLocalDescription();
-        socket.emit("call:signal", { targetUserId: fromUserId, signal: { description: pc.localDescription } });
-      }
+      const description = signal.description, readyForOffer = !state.makingOffer && (pc.signalingState === "stable" || state.isSettingRemoteAnswerPending), offerCollision = description.type === "offer" && !readyForOffer;
+      state.ignoreOffer = !state.polite && offerCollision; if (state.ignoreOffer) { state.pendingCandidates.length = 0; return; }
+      state.isSettingRemoteAnswerPending = description.type === "answer"; await pc.setRemoteDescription(description); state.isSettingRemoteAnswerPending = false;
+      if (state.pendingCandidates.length) { const queued = state.pendingCandidates.splice(0); for (const candidate of queued) { try { await pc.addIceCandidate(candidate); } catch (error) { if (!state.ignoreOffer) throw error; } } }
+      if (description.type === "offer") { await pc.setLocalDescription(); socket.emit("call:signal", { targetUserId:fromUserId, signal:{ description:pc.localDescription } }); }
     } else if (signal.candidate) {
-      if (!pc.remoteDescription) {
-        if (state.pendingCandidates.length < 64) state.pendingCandidates.push(signal.candidate);
-        return;
-      }
-      try { await pc.addIceCandidate(signal.candidate); }
-      catch (error) { if (!state.ignoreOffer) throw error; }
+      if (!pc.remoteDescription) { if (state.pendingCandidates.length < 64) state.pendingCandidates.push(signal.candidate); return; }
+      try { await pc.addIceCandidate(signal.candidate); } catch (error) { if (!state.ignoreOffer) throw error; }
     }
   } catch (error) { console.warn("Call signaling failed", error); }
 }
 function handleCallJoined({ participants, selfUserId }) {
-  inCall = true;
-  $("callStatus").textContent = callText("callConnected");
-  updateCallControls();
-  participants.forEach((participant) => {
-    if (participant.userId !== selfUserId) ensurePeer(participant);
-  });
+  inCall = true; $("callStatus").textContent = callText("callConnected"); updateCallControls();
+  participants.forEach(participant => { if (participant.userId !== selfUserId) ensurePeer(participant); });
 }
-async function joinCall() {
-  if (!socket?.connected || inCall) return;
-  $("callStatus").textContent = callText("callReady");
-  socket.emit("call:join");
-}
+async function joinCall() { if (!socket?.connected || inCall) return; $("callStatus").textContent = callText("callReady"); socket.emit("call:join"); }
 async function leaveCall() {
-  if (!inCall) return;
-  socket.emit("call:leave");
-  peerConnections.forEach((state) => state.pc.close());
-  peerConnections.clear(); remoteTiles.forEach(tile => tile.root.remove()); remoteTiles.clear();
+  if (!inCall) return; socket.emit("call:leave");
+  peerConnections.forEach(state => state.pc.close()); peerConnections.clear();
+  remoteTiles.forEach(tile => tile.root.remove()); remoteTiles.clear();
   if (localStream) localStream.getTracks().forEach(track => track.stop());
   localStream = null; audioEnabled = false; videoEnabled = false; audioBlockedByHost = false; videoBlockedByHost = false; inCall = false;
-  $("callStatus").textContent = callText("callReady");
-  updateCallControls();
+  $("callStatus").textContent = callText("callReady"); updateCallControls();
 }
 async function stopLocalMedia(kind) {
-  if (!localStream) return;
-  const track = localStream.getTracks().find(item => item.kind === kind);
+  if (!localStream) return; const track = localStream.getTracks().find(item => item.kind === kind);
   if (track) {
-    track.stop();
-    localStream.removeTrack(track);
-    peerConnections.forEach(({ pc }) => {
-      const sender = pc.getSenders().find(item => item.track === track);
-      if (sender) pc.removeTrack(sender);
-    });
+    track.stop(); localStream.removeTrack(track);
+    peerConnections.forEach(({pc}) => { const sender = pc.getSenders().find(item => item.track === track); if (sender) pc.removeTrack(sender); });
   }
-  if (kind === "audio") audioEnabled = false;
-  else videoEnabled = false;
+  if (kind === "audio") audioEnabled = false; else { videoEnabled = false; if (inCall) ensureLocalTile(); }
 }
 async function setMedia(kind, enabled) {
   if (!inCall) return;
-  if (enabled && ((kind === "audio" && audioBlockedByHost) || (kind === "video" && videoBlockedByHost))) {
-    $("callStatus").textContent = callText("hostBlocked");
-    return;
-  }
+  if (enabled && ((kind === "audio" && audioBlockedByHost) || (kind === "video" && videoBlockedByHost))) { $("callStatus").textContent = callText("hostBlocked"); return; }
   try {
-    const constraints = kind === "audio" ? { audio: true, video: false } : { audio: false, video: true };
+    const constraints = kind === "audio" ? {audio:true,video:false} : {audio:false,video:true};
     if (!localStream) localStream = new MediaStream();
     const existing = localStream.getTracks().find(track => track.kind === kind);
     if (enabled && !existing) {
-      const acquired = await navigator.mediaDevices.getUserMedia(constraints);
-      const track = acquired.getTracks()[0];
+      const acquired = await navigator.mediaDevices.getUserMedia(constraints), track = acquired.getTracks()[0];
       localStream.addTrack(track);
-      peerConnections.forEach(({ pc }) => pc.addTrack(track, localStream));
-    } else if (!enabled && existing) {
-      await stopLocalMedia(kind);
-    }
+      peerConnections.forEach(({pc}) => pc.addTrack(track, localStream));
+    } else if (!enabled && existing) await stopLocalMedia(kind);
     if (kind === "audio") audioEnabled = enabled;
-    else videoEnabled = enabled;
-    socket.emit("call:media-state", { audioEnabled, videoEnabled });
-    updateCallControls();
-  } catch (error) {
-    $("callStatus").textContent = callText("mediaDenied");
-  }
+    else { videoEnabled = enabled; ensureLocalTile(); }
+    socket.emit("call:media-state", {audioEnabled,videoEnabled}); updateCallControls();
+  } catch (error) { $("callStatus").textContent = callText("mediaDenied"); }
 }
