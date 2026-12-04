@@ -486,7 +486,7 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(memberMessage.userId, member.id);
 
   const memberEditsOwnMessage = await request("/api/messages/" + memberMessage.id, {
-    method: "PATCH", headers: { cookie: refreshedMemberCookie, "content-type": "application/json" },
+    method: "PATCH", headers: { cookie: activeMemberCookie, "content-type": "application/json" },
     body: JSON.stringify({ body: "member edited their own message" })
   });
   assert.equal(memberEditsOwnMessage.status, 200);
