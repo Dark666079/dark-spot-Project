@@ -83,3 +83,82 @@ async function decideRequest(id, decision) {
   try { await api("/api/account-change-requests/" + id, { method:"PATCH", body:JSON.stringify({ decision }) }); await loadOwnerRequests(); }
   catch (e) { console.error(e); }
 }
+
+
+async function loadOwnerUsers() {
+  const root = $("adminUsers");
+  try {
+    const { users } = await api("/api/users");
+    root.replaceChildren();
+    users.forEach((user) => {
+      const item = document.createElement("div");
+      item.className = "request-item";
+      const label = document.createElement("span");
+      const roleLabel = translations[language][user.role === "owner" ? "roleOwner" : user.role === "admin" ? "roleAdmin" : "roleMember"];
+      label.textContent = user.username + " · " + roleLabel + (user.suspendedAt ? " · " + translations[language].accountSuspended : "");
+      item.append(label);
+
+      if (currentUser.role === "owner" && user.role !== "owner") {
+        const role = document.createElement("select");
+        role.setAttribute("aria-label", translations[language].changeRole);
+        ["member", "admin"].forEach((value) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = translations[language][value === "admin" ? "roleAdmin" : "roleMember"];
+          role.append(option);
+        });
+        role.value = user.role;
+        role.addEventListener("change", async () => {
+          try {
+            await api("/api/users/" + user.id + "/role", { method:"PATCH", body:JSON.stringify({ role:role.value }) });
+            await loadOwnerUsers();
+          } catch (error) {
+            $("memberCreateStatus").textContent = errorText(error.message);
+            await loadOwnerUsers();
+          }
+        });
+        item.append(role);
+      }
+
+      if (user.role !== "owner") {
+        const suspend = document.createElement("button");
+        suspend.className = "quiet-button";
+        suspend.textContent = user.suspendedAt ? translations[language].restoreMember : translations[language].suspendMember;
+        suspend.addEventListener("click", async () => {
+          try {
+            const suspended = !user.suspendedAt;
+            await api("/api/users/" + user.id + "/suspension", { method:"PATCH", body:JSON.stringify({ suspended }) });
+            $("memberCreateStatus").textContent = translations[language][suspended ? "memberSuspended" : "memberRestored"];
+            await loadOwnerUsers();
+          } catch (error) {
+            $("memberCreateStatus").textContent = errorText(error.message);
+          }
+        });
+        item.append(suspend);
+      }
+      root.append(item);
+    });
+    if (!users.length) root.textContent = "—";
+  } catch (error) {
+    root.textContent = errorText(error.message);
+  }
+}
+
+$("createMemberForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  $("memberCreateStatus").textContent = "";
+  try {
+    await api("/api/users", {
+      method:"POST",
+      body:JSON.stringify({
+        username:$("memberUsername").value.trim(),
+        password:$("memberPassword").value
+      })
+    });
+    $("memberCreateStatus").textContent = translations[language].memberCreated;
+    $("createMemberForm").reset();
+    await loadOwnerUsers();
+  } catch (error) {
+    $("memberCreateStatus").textContent = errorText(error.message);
+  }
+});
