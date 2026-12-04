@@ -96,7 +96,7 @@ async function loadOwnerRequests() {
     requests.forEach((r) => {
       const item = document.createElement("div"); item.className = "request-item";
       const label = document.createElement("span");
-      label.textContent = r.username + " · " + (r.type === "username" ? translations[language].changeUsername + " → " + r.proposedUsername : translations[language].changePassword) + (r.recovery ? " · " + translations[language].recoveryRequest : "");
+      label.textContent = r.username + " · " + (r.type === "username" ? translations[language].changeUsername + " → " + r.proposedUsername : translations[language].changePassword);
       const yes = document.createElement("button"); yes.className = "primary"; yes.textContent = translations[language].approve;
       yes.addEventListener("click", () => decideRequest(r.id, "approve"));
       const no = document.createElement("button"); no.className = "quiet-button"; no.textContent = translations[language].reject;
