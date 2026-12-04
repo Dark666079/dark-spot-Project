@@ -355,6 +355,14 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
     });
     assert.equal(extraAccount.status, 201);
   }
+  const overCapacityAdminCreate = await request("/api/users", {
+    method: "POST",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ username: "overflow_member", password: "overflow-password-123" })
+  });
+  assert.equal(overCapacityAdminCreate.status, 403);
+  assert.equal((await overCapacityAdminCreate.json()).error, "USER_LIMIT");
+
   const seventhAccount = await request("/api/register", {
     method: "POST",
     headers: { "content-type": "application/json" },
