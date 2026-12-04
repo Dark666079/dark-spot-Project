@@ -559,7 +559,7 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   const uploadedMedia = (await mediaUpload.json()).message;
   assert.equal(uploadedMedia.mediaMime, "image/png");
   assert.equal(uploadedMedia.mediaName, "test-image.png");
-  assert.match(uploadedMedia.mediaUrl, /^\\/media\\/messages\\//);
+  assert.ok(uploadedMedia.mediaUrl.startsWith("/media/messages/"));
   const broadcastMedia = await mediaReceived;
   assert.equal(broadcastMedia.id, uploadedMedia.id);
   const mediaHistory = await request("/api/messages", { headers: { cookie: memberCookie } });
