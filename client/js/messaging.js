@@ -1,14 +1,127 @@
 const messageForm = $("messageForm");
 const mediaAttachButton = $("mediaAttachButton");
 const mediaFileInput = $("mediaFileInput");
+const CHAT_OUTBOX_LIMIT = 50;
+let chatOutbox = [];
+let chatOutboxUserId = null;
+let flushingChatOutbox = false;
+let outboxRetryTimer = null;
+
+function chatOutboxKey() {
+  return currentUser ? "dark-spot:chat-outbox:" + currentUser.id : null;
+}
+
+function createClientMessageId() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+  else for (let index = 0; index < bytes.length; index += 1) bytes[index] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+}
+
+function setChatConnectionState(state) {
+  const status = $("connectionStatus");
+  if (status) {
+    const key = state === "online" ? "connectionOnline" : state === "offline" ? "connectionOffline" : "connectionReconnecting";
+    status.textContent = translations[language][key];
+    status.dataset.state = state;
+  }
+  renderChatOutboxStatus();
+}
+
+function renderChatOutboxStatus() {
+  const status = $("outboxStatus");
+  if (!status) return;
+  status.textContent = chatOutbox.length
+    ? translations[language].queuedMessages.replace("{count}", String(chatOutbox.length))
+    : "";
+}
+
+function persistChatOutbox() {
+  const key = chatOutboxKey();
+  if (!key) return false;
+  try {
+    localStorage.setItem(key, JSON.stringify(chatOutbox));
+    return true;
+  } catch {
+    const status = $("outboxStatus");
+    if (status) status.textContent = translations[language].queueStorageUnavailable;
+    return false;
+  }
+}
+
+function initializeChatOutbox() {
+  if (!currentUser) return;
+  chatOutboxUserId = currentUser.id;
+  try {
+    const saved = JSON.parse(localStorage.getItem(chatOutboxKey()) || "[]");
+    chatOutbox = Array.isArray(saved)
+      ? saved.filter(item => item && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.clientMessageId) && typeof item.body === "string" && item.body.trim().length > 0 && item.body.length <= 2000).slice(0, CHAT_OUTBOX_LIMIT)
+      : [];
+  } catch {
+    chatOutbox = [];
+  }
+  renderChatOutboxStatus();
+}
+
+function queueChatMessage(body) {
+  if (!currentUser || chatOutboxUserId !== currentUser.id) initializeChatOutbox();
+  if (chatOutbox.length >= CHAT_OUTBOX_LIMIT) {
+    $("outboxStatus").textContent = translations[language].queueFull;
+    return false;
+  }
+  chatOutbox.push({ clientMessageId: createClientMessageId(), body, queuedAt: Date.now() });
+  if (!persistChatOutbox()) {
+    chatOutbox.pop();
+    return false;
+  }
+  renderChatOutboxStatus();
+  flushChatOutbox();
+  return true;
+}
+
+async function flushChatOutbox() {
+  if (flushingChatOutbox || !currentUser || !socket?.connected || chatOutboxUserId !== currentUser.id) return;
+  flushingChatOutbox = true;
+  try {
+    while (chatOutbox.length && socket?.connected) {
+      const item = chatOutbox[0];
+      const result = await new Promise(resolve => {
+        socket.timeout(10000).emit("chat:send", {
+          clientMessageId: item.clientMessageId,
+          body: item.body
+        }, (error, response) => resolve({ error, response }));
+      });
+      if (result.error || !result.response?.ok) {
+        const retryAfter = Number(result.response?.retryAfterMs);
+        if (result.response?.error === "RATE_LIMITED" && retryAfter > 0 && !outboxRetryTimer) {
+          outboxRetryTimer = window.setTimeout(() => {
+            outboxRetryTimer = null;
+            flushChatOutbox();
+          }, Math.min(retryAfter + 100, 30000));
+        } else if ($("outboxStatus")) {
+          $("outboxStatus").textContent = translations[language].messageDeliveryFailed;
+        }
+        break;
+      }
+      chatOutbox.shift();
+      persistChatOutbox();
+      renderChatOutboxStatus();
+    }
+  } finally {
+    flushingChatOutbox = false;
+  }
+}
 
 messageForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const input = $("messageInput");
   const body = input.value.trim();
-  if (!body || !socket?.connected) return;
-  socket.emit("chat:send", body);
-  input.value = "";
+  if (!body) return;
+  if (queueChatMessage(body)) input.value = "";
 });
 
 mediaAttachButton.addEventListener("click", () => mediaFileInput.click());
