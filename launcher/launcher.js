@@ -1,6 +1,7 @@
 const http = require("node:http");
 const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
 
 const HOST = "127.0.0.1";
@@ -16,6 +17,11 @@ let lastExit = null;
 let stopping = false;
 let startPromise = null;
 let stopPromise = null;
+let tunnelChild = null;
+let tunnelStartPromise = null;
+let tunnelStopPromise = null;
+let tunnelUrl = null;
+let tunnelLastError = null;
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   throw new Error("LAUNCHER_PORT must be a valid TCP port.");
@@ -38,11 +44,17 @@ button{border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:bold;
 #start{background:#247b59}#stop{background:#8e3b47}button:disabled{opacity:.4;cursor:not-allowed}
 #message{min-height:48px;margin-top:16px;padding:10px 12px;border-radius:9px;background:#111722;color:#c4d0e2;font-size:13px;line-height:1.9;white-space:pre-wrap}
 #details{margin-top:10px;color:#8f9bb0;font-size:11px;direction:ltr;text-align:left;overflow-wrap:anywhere}
+.tunnel{margin-top:18px;padding-top:16px;border-top:1px solid #30394c}.tunnel h2{font-size:16px;margin:0 0 10px}
+#tunnelUrl{direction:ltr;text-align:left;overflow-wrap:anywhere;background:#111722;padding:11px;border-radius:9px;min-height:40px;color:#9ec8ff;font-size:12px;margin-top:10px}
+#copyLink{background:#39445a;margin-top:8px;width:100%;padding:11px;font-size:13px}
 footer{margin-top:17px;color:#8490a4;font-size:11px;line-height:1.8}
 </style></head><body><main>
 <h1>Dark-Spot</h1><div class="muted">پنل کنترل محلی سرور</div>
 <div class="status"><span>وضعیت سرور</span><strong class="state"><i id="dot" class="dot"></i><span id="stateText">در حال بررسی...</span></strong></div>
 <div class="actions"><button id="start" type="button">روشن کردن سرور</button><button id="stop" type="button">خاموش کردن سرور</button></div>
+<section class="tunnel"><h2>لینک عمومی Cloudflare</h2>
+<div class="actions"><button id="tunnelStart" type="button">فعال‌کردن لینک عمومی</button><button id="tunnelStop" type="button">غیرفعال‌کردن لینک عمومی</button></div>
+<div id="tunnelUrl" aria-live="polite">لینک عمومی هنوز فعال نشده است.</div><button id="copyLink" type="button" disabled>کپی لینک عمومی</button></section>
 <div id="message" role="status" aria-live="polite">این پنل فقط روی همین لپ‌تاپ در دسترس است.</div>
 <div id="details"></div>
 <footer>پنل را باز نگه دار. با بستن پنل یا پنجره اجرای آن، سرور نیز متوقف می‌شود.</footer>
@@ -56,6 +68,10 @@ const message=document.getElementById("message");
 const stateText=document.getElementById("stateText");
 const dot=document.getElementById("dot");
 const details=document.getElementById("details");
+const tunnelStartButton=document.getElementById("tunnelStart");
+const tunnelStopButton=document.getElementById("tunnelStop");
+const tunnelUrlBox=document.getElementById("tunnelUrl");
+const copyLinkButton=document.getElementById("copyLink");
 let busy=false;
 function showStatus(data){
   const active=data.running;
@@ -64,6 +80,11 @@ function showStatus(data){
   startButton.disabled=busy||active||data.starting||data.stopping;
   stopButton.disabled=busy||(!active&&!data.starting)||data.stopping;
   details.textContent=data.pid?"PID: "+data.pid:(data.lastExit?"آخرین خروج: "+data.lastExit:"");
+  const tunnelActive=Boolean(data.tunnelRunning);
+  tunnelStartButton.disabled=busy||tunnelActive||data.tunnelStarting||!active;
+  tunnelStopButton.disabled=busy||(!tunnelActive&&!data.tunnelStarting);
+  tunnelUrlBox.textContent=data.tunnelUrl||data.tunnelError||"لینک عمومی هنوز فعال نشده است.";
+  copyLinkButton.disabled=!data.tunnelUrl;
 }
 async function refresh(){
   try{
@@ -74,8 +95,8 @@ async function refresh(){
 }
 async function act(action){
   if(busy)return;
-  busy=true;startButton.disabled=true;stopButton.disabled=true;
-  message.textContent=action==="start"?"در حال راه‌اندازی سرور...":"در حال خاموش‌کردن سرور...";
+  busy=true;startButton.disabled=true;stopButton.disabled=true;tunnelStartButton.disabled=true;tunnelStopButton.disabled=true;
+  message.textContent=action==="start"?"در حال راه‌اندازی سرور...":action==="stop"?"در حال خاموش‌کردن سرور...":action==="tunnel/start"?"در حال فعال‌کردن لینک عمومی...":"در حال غیرفعال‌کردن لینک عمومی...";
   try{
     const response=await fetch("/control/"+action,{method:"POST",headers:{"x-launcher-token":key},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
@@ -86,13 +107,79 @@ async function act(action){
 }
 startButton.addEventListener("click",()=>act("start"));
 stopButton.addEventListener("click",()=>act("stop"));
+tunnelStartButton.addEventListener("click",()=>act("tunnel/start"));
+tunnelStopButton.addEventListener("click",()=>act("tunnel/stop"));
+copyLinkButton.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(tunnelUrlBox.textContent);message.textContent="لینک عمومی کپی شد.";}catch(error){message.textContent="کپی خودکار ممکن نشد؛ لینک را دستی انتخاب و کپی کن.";}});
 refresh();
 setInterval(refresh,2000);
 </script></body></html>`;
 
 function status() {
   const running = Boolean(child && child.exitCode === null && child.signalCode === null);
-  return { running, starting: Boolean(startPromise), stopping, pid: running ? child.pid : null, lastExit };
+  const tunnelRunning = Boolean(tunnelChild && tunnelChild.exitCode === null && tunnelChild.signalCode === null);
+  return { running, starting: Boolean(startPromise), stopping, pid: running ? child.pid : null, lastExit,
+    tunnelRunning, tunnelStarting: Boolean(tunnelStartPromise), tunnelUrl: tunnelRunning ? tunnelUrl : null, tunnelError: tunnelLastError };
+}
+
+function resolveCloudflared() {
+  const configured = process.env.CLOUDFLARED_PATH;
+  const candidates = [configured, path.join(ROOT,"cloudflared.exe"), path.join(ROOT,"tools","cloudflared.exe"), path.join(__dirname,"cloudflared.exe"), "cloudflared"].filter(Boolean);
+  for (const candidate of candidates) {
+    if (candidate === "cloudflared" || (path.isAbsolute(candidate) && fs.existsSync(candidate))) return candidate;
+  }
+  return "cloudflared";
+}
+
+function startTunnel() {
+  if (tunnelStartPromise) return tunnelStartPromise;
+  if (tunnelChild && tunnelChild.exitCode === null && tunnelChild.signalCode === null)
+    return Promise.resolve({ok:true,started:false,message:"لینک عمومی از قبل فعال است."});
+  if (!child || child.exitCode !== null || child.signalCode !== null)
+    return Promise.resolve({ok:false,started:false,message:"ابتدا سرور Dark-Spot را روشن کن."});
+  tunnelLastError=null; tunnelUrl=null;
+  tunnelStartPromise=new Promise((resolve)=>{
+    let settled=false, timer=null;
+    const finish=(value)=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve(value);};
+    let proc;
+    try {
+      proc=spawn(resolveCloudflared(),["tunnel","--no-autoupdate","--url","http://127.0.0.1:3000"],{cwd:ROOT,env:process.env,stdio:["ignore","pipe","pipe"],windowsHide:true});
+    } catch(error) {
+      tunnelLastError="اجرای Cloudflare ممکن نشد: "+error.message;
+      finish({ok:false,started:false,message:tunnelLastError});return;
+    }
+    tunnelChild=proc;
+    const capture=(chunk)=>{
+      const match=chunk.toString().match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+      if(match && !tunnelUrl){tunnelUrl=match[0];finish({ok:true,started:true,url:tunnelUrl,message:"لینک عمومی فعال شد."});}
+    };
+    proc.stdout.on("data",capture); proc.stderr.on("data",capture);
+    proc.once("error",(error)=>{
+      tunnelLastError=error.code==="ENOENT"?"cloudflared پیدا نشد. فایل cloudflared.exe را کنار لانچر یا داخل پوشه tools قرار بده.":"اجرای Cloudflare ناموفق بود: "+error.message;
+      if(tunnelChild===proc)tunnelChild=null;finish({ok:false,started:false,message:tunnelLastError});
+    });
+    proc.once("exit",(code,signal)=>{
+      if(tunnelChild===proc)tunnelChild=null;
+      if(!tunnelUrl){tunnelLastError="Cloudflare پیش از ساخت لینک متوقف شد (code="+code+(signal?", signal="+signal:"")+").";finish({ok:false,started:false,message:tunnelLastError});}
+      else if(!stopping)tunnelLastError="اتصال Cloudflare قطع شد؛ برای ساخت لینک تازه دوباره فعالش کن.";
+      tunnelUrl=null;
+    });
+    timer=setTimeout(()=>{tunnelLastError="Cloudflare تا ۳۰ ثانیه لینک نساخت؛ اتصال اینترنت و فایل cloudflared را بررسی کن.";proc.kill();finish({ok:false,started:false,message:tunnelLastError});},30000);
+    timer.unref();
+  }).finally(()=>{tunnelStartPromise=null;});
+  return tunnelStartPromise;
+}
+
+function stopTunnel() {
+  if(tunnelStopPromise)return tunnelStopPromise;
+  const proc=tunnelChild;
+  if(!proc || proc.exitCode!==null || proc.signalCode!==null){tunnelUrl=null;return Promise.resolve({ok:true,stopped:false,message:"لینک عمومی از قبل غیرفعال است."});}
+  tunnelStopPromise=new Promise((resolve)=>{
+    let done=false;
+    const finish=(forced)=>{if(done)return;done=true;tunnelUrl=null;if(tunnelChild===proc && proc.exitCode!==null)tunnelChild=null;resolve({ok:true,stopped:true,message:forced?"فرایند Cloudflare به‌اجبار متوقف شد.":"لینک عمومی غیرفعال شد."});};
+    proc.once("exit",()=>finish(false));proc.kill();
+    const timer=setTimeout(()=>{if(proc.exitCode===null && proc.signalCode===null)proc.kill("SIGKILL");setTimeout(()=>finish(true),300);},STOP_TIMEOUT_MS);timer.unref();
+  }).finally(()=>{tunnelStopPromise=null;});
+  return tunnelStopPromise;
 }
 
 function startServer() {
@@ -170,41 +257,28 @@ function startServer() {
   return startPromise;
 }
 
-function stopServer() {
+async function stopServer() {
+  await stopTunnel();
   if (stopPromise) return stopPromise;
   const current = child;
-  if (!current || current.exitCode !== null) {
-    return Promise.resolve({ ok: true, stopped: false, message: "سرور از قبل خاموش است." });
-  }
-
+  if (!current || current.exitCode !== null) return { ok: true, stopped: false, message: "سرور از قبل خاموش است." };
   stopping = true;
   stopPromise = new Promise((resolve) => {
     let finished = false;
     const finish = (forced) => {
       if (finished) return;
-      finished = true;
-      stopping = false;
+      finished = true; stopping = false;
       if (child === current && current.exitCode !== null) child = null;
-      resolve({
-        ok: true,
-        stopped: true,
-        message: forced ? "سرور پس از پایان مهلت، به‌صورت اجباری متوقف شد." : "سرور با موفقیت خاموش شد."
-      });
+      resolve({ ok: true, stopped: true, message: forced ? "سرور پس از پایان مهلت، به‌صورت اجباری متوقف شد." : "سرور با موفقیت خاموش شد." });
     };
     current.once("exit", () => finish(false));
     current.kill("SIGTERM");
     const timer = setTimeout(() => {
-      if (current.exitCode === null) {
-        current.kill("SIGKILL");
-        setTimeout(() => finish(true), 300);
-      } else {
-        finish(false);
-      }
+      if (current.exitCode === null) { current.kill("SIGKILL"); setTimeout(() => finish(true), 300); }
+      else finish(false);
     }, STOP_TIMEOUT_MS);
     timer.unref();
-  }).finally(() => {
-    stopPromise = null;
-  });
+  }).finally(() => { stopPromise = null; });
   return stopPromise;
 }
 
@@ -245,12 +319,10 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-  if (req.method === "POST" && (req.url === "/control/start" || req.url === "/control/stop")) {
+  if (req.method === "POST" && ["/control/start","/control/stop","/control/tunnel/start","/control/tunnel/stop"].includes(req.url)) {
     if (!authorized(req)) return send(res, 403, { error: "INVALID_CONTROL_TOKEN" });
-    const operation = req.url === "/control/start" ? startServer() : stopServer();
-    operation.then((result) => send(res, result.ok ? 200 : 500, result)).catch((error) => {
-      send(res, 500, { error: "CONTROL_FAILED", message: error.message });
-    });
+    const operations = {"/control/start":startServer,"/control/stop":stopServer,"/control/tunnel/start":startTunnel,"/control/tunnel/stop":stopTunnel};
+    operations[req.url]().then((result) => send(res, result.ok ? 200 : 500, result)).catch((error) => send(res, 500, { error: "CONTROL_FAILED", message: error.message }));
     return;
   }
   return send(res, 404, { error: "NOT_FOUND" });
