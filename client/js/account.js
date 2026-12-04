@@ -127,6 +127,8 @@ async function loadOwnerUsers() {
         suspend.addEventListener("click", async () => {
           try {
             const suspended = !user.suspendedAt;
+            const confirmKey = suspended ? "confirmSuspendMember" : "confirmRestoreMember";
+            if (!window.confirm(translations[language][confirmKey])) return;
             await api("/api/users/" + user.id + "/suspension", { method:"PATCH", body:JSON.stringify({ suspended }) });
             $("memberCreateStatus").textContent = translations[language][suspended ? "memberSuspended" : "memberRestored"];
             await loadOwnerUsers();
