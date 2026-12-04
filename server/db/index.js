@@ -17,6 +17,7 @@ db.exec(`
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','admin','member')),
     auth_version INTEGER NOT NULL DEFAULT 0,
+    suspended_at TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
   CREATE TABLE IF NOT EXISTS sessions (
@@ -67,6 +68,9 @@ if (!messageColumns.some((column) => column.name === "edited_at")) {
 const userColumns = db.prepare("PRAGMA table_info(users)").all();
 if (!userColumns.some((column) => column.name === "auth_version")) {
   db.exec("ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0");
+}
+if (!userColumns.some((column) => column.name === "suspended_at")) {
+  db.exec("ALTER TABLE users ADD COLUMN suspended_at TEXT");
 }
 
 module.exports = db;
