@@ -18,6 +18,7 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
     if (user.role === "owner") socket.join("owner-room");
     socket.join("user-" + user.id);
     calls.attach(socket);
+    socket.emit("members:media-snapshot", { participants: calls.snapshot() });
     io.to("main-room").emit("members:presence");
 
     let windowStartedAt = Date.now();
