@@ -310,6 +310,8 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
     body: JSON.stringify({ role: "admin" })
   });
   assert.equal(promotion.status, 200);
+  const oldMemberSession = await request("/api/me", { headers: { cookie: refreshedMemberCookie } });
+  assert.equal(oldMemberSession.status, 401, "role changes must invalidate existing sessions");
 
   const adminLogin = await request("/api/login", {
     method: "POST", headers: { "content-type": "application/json" },
@@ -333,6 +335,15 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(usersResponse.status, 200);
   const users = (await usersResponse.json()).users;
   assert.equal(users.find((user) => user.id === member.id).role, "admin");
+
+  const demotion = await request("/api/users/" + member.id + "/role", {
+    method: "PATCH",
+    headers: { cookie: ownerCookie, "content-type": "application/json" },
+    body: JSON.stringify({ role: "member" })
+  });
+  assert.equal(demotion.status, 200);
+  const staleAdminSession = await request("/api/users", { headers: { cookie: adminCookie } });
+  assert.equal(staleAdminSession.status, 401, "demoted admins must lose their previous session");
 
   const anonymousSocket = createSocket(base, { reconnection: false, timeout: 5000 });
   const anonymousError = await new Promise((resolve, reject) => {
