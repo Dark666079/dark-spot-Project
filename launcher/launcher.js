@@ -22,6 +22,7 @@ let tunnelStartPromise = null;
 let tunnelStopPromise = null;
 let tunnelUrl = null;
 let tunnelLastError = null;
+let tunnelStopping = false;
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   throw new Error("LAUNCHER_PORT must be a valid TCP port.");
@@ -160,7 +161,7 @@ function startTunnel() {
     proc.once("exit",(code,signal)=>{
       if(tunnelChild===proc)tunnelChild=null;
       if(!tunnelUrl){tunnelLastError="Cloudflare پیش از ساخت لینک متوقف شد (code="+code+(signal?", signal="+signal:"")+").";finish({ok:false,started:false,message:tunnelLastError});}
-      else if(!stopping)tunnelLastError="اتصال Cloudflare قطع شد؛ برای ساخت لینک تازه دوباره فعالش کن.";
+      else if(!tunnelStopping)tunnelLastError="اتصال Cloudflare قطع شد؛ برای ساخت لینک تازه دوباره فعالش کن.";
       tunnelUrl=null;
     });
     timer=setTimeout(()=>{tunnelLastError="Cloudflare تا ۳۰ ثانیه لینک نساخت؛ اتصال اینترنت و فایل cloudflared را بررسی کن.";proc.kill();finish({ok:false,started:false,message:tunnelLastError});},30000);
@@ -172,10 +173,11 @@ function startTunnel() {
 function stopTunnel() {
   if(tunnelStopPromise)return tunnelStopPromise;
   const proc=tunnelChild;
-  if(!proc || proc.exitCode!==null || proc.signalCode!==null){tunnelUrl=null;return Promise.resolve({ok:true,stopped:false,message:"لینک عمومی از قبل غیرفعال است."});}
+  if(!proc || proc.exitCode!==null || proc.signalCode!==null){tunnelUrl=null;tunnelLastError=null;return Promise.resolve({ok:true,stopped:false,message:"لینک عمومی از قبل غیرفعال است."});}
+  tunnelStopping=true;
   tunnelStopPromise=new Promise((resolve)=>{
     let done=false;
-    const finish=(forced)=>{if(done)return;done=true;tunnelUrl=null;if(tunnelChild===proc && proc.exitCode!==null)tunnelChild=null;resolve({ok:true,stopped:true,message:forced?"فرایند Cloudflare به‌اجبار متوقف شد.":"لینک عمومی غیرفعال شد."});};
+    const finish=(forced)=>{if(done)return;done=true;tunnelStopping=false;tunnelUrl=null;tunnelLastError=null;if(tunnelChild===proc && proc.exitCode!==null)tunnelChild=null;resolve({ok:true,stopped:true,message:forced?"فرایند Cloudflare به‌اجبار متوقف شد.":"لینک عمومی غیرفعال شد."});};
     proc.once("exit",()=>finish(false));proc.kill();
     const timer=setTimeout(()=>{if(proc.exitCode===null && proc.signalCode===null)proc.kill("SIGKILL");setTimeout(()=>finish(true),300);},STOP_TIMEOUT_MS);timer.unref();
   }).finally(()=>{tunnelStopPromise=null;});
