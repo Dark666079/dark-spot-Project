@@ -105,12 +105,12 @@ body:has(#authPanel:not([hidden])) .auth-utility {
 /* Invisible hit area aligned with the "Forgot Password?" label in the original artwork. */
 body:has(#authPanel:not([hidden])) #forgotPasswordButton {
   position: absolute;
-  z-index: 6;
+  z-index: 20;
   pointer-events: auto;
-  left: 55.1%;
-  top: 75.4%;
-  width: 9.6%;
-  height: 4.8%;
+  left: 54.8%;
+  top: 75.8%;
+  width: 10.8%;
+  height: 5.5%;
   padding: 0;
   border: 0;
   border-radius: 3px;
@@ -119,6 +119,35 @@ body:has(#authPanel:not([hidden])) #forgotPasswordButton {
   font-size: 0;
   box-shadow: none;
   cursor: pointer;
+}
+
+body:has(#authPanel:not([hidden])) #forgotPasswordHelp:not([hidden]) {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: 82%;
+  transform: translateX(-50%);
+  width: min(42%, 420px);
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #6f1725;
+  border-radius: 8px;
+  background: #080307f5;
+  color: #eadde0;
+  box-shadow: 0 0 22px #8f102955;
+  text-align: center;
+}
+
+body:has(#authPanel:not([hidden])) #forgotPasswordHelp h2 {
+  margin: 0 0 6px;
+  font-size: clamp(10px, 1.1vw, 15px);
+}
+
+body:has(#authPanel:not([hidden])) #forgotPasswordHelp p {
+  display: block;
+  margin: 0;
+  font-size: clamp(9px, .9vw, 12px);
+  line-height: 1.5;
 }
 
 body:has(#authPanel:not([hidden])) #forgotPasswordButton:focus-visible {
