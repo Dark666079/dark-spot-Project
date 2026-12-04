@@ -108,6 +108,13 @@ const accountChangeLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "ACCOUNT_CHANGE_RATE_LIMITED" }
 });
+const accountRecoveryLimiter = rateLimit({
+  windowMs: 60 *  60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "ACCOUNT_RECOVERY_RATE_LIMITED" }
+});
 const memberManagementLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
@@ -298,6 +305,56 @@ app.get("/api/me", requireAuth, (req, res) => {
   res.json({ user: publicUser(user) });
 });
 
+
+// Unauthenticated recovery requests are deliberately generic to avoid username enumeration.
+// The Owner must verify the requester outside the site before approving a recovery change.
+app.post("/api/account-recovery-requests", accountRecoveryLimiter, async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const type = req.body.type;
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: "USERNAME_RULES" });
+  let proposedUsername = null, proposedPasswordHash = null;
+  if (type === "username") {
+    proposedUsername = String(req.body.newUsername || "").trim();
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(proposedUsername)) return res.status(400).json({ error: "USERNAME_RULES" });
+    if (proposedUsername.toLowerCase() === username.toLowerCase()) return res.status(400).json({ error: "SAME_USERNAME" });
+  } else if (type === "password") {
+    const newPassword = String(req.body.newPassword || "");
+    if (newPassword.length < 8 || newPassword.length > 72) return res.status(400).json({ error: "PASSWORD_RULES" });
+    proposedPasswordHash = await bcrypt.hash(newPassword, 12);
+  } else return res.status(400).json({ error: "INVALID_CHANGE_TYPE" });
+
+  const user = db.prepare("SELECT id, username, role, suspended_at FROM users WHERE username = ? COLLATE NOCASE").get(username);
+  if (!user || user.role === "owner" || user.suspended_at) {
+    return res.status(202).json({ ok: true, status: "received" });
+  }
+
+  try {
+    const result = db.transaction(() => {
+      if (type === "username") {
+        const taken = db.prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE").get(proposedUsername);
+        if (taken) {
+          const error = new Error("USERNAME_TAKEN");
+          error.code = "USERNAME_TAKEN";
+          throw error;
+        }
+      }
+      return db.prepare("INSERT INTO account_change_requests (user_id, change_type, proposed_username, proposed_password_hash) VALUES (?, ?, ?, ?)")
+        .run(user.id, type, proposedUsername, proposedPasswordHash);
+    }).immediate();
+    io.to("owner-room").emit("account-change:request", {
+      id: Number(result.lastInsertRowid), userId: user.id, username: user.username,
+      type, proposedUsername, recovery: true
+    });
+  } catch (error) {
+    if (error.code === "USERNAME_TAKEN") return res.status(409).json({ error: "USERNAME_TAKEN" });
+    if (String(error.code).startsWith("SQLITE_CONSTRAINT")) {
+      return res.status(202).json({ ok: true, status: "received" });
+    }
+    console.error("Account recovery request failed:", error.message);
+    return res.status(500).json({ error: "SERVER_ERROR" });
+  }
+  return res.status(202).json({ ok: true, status: "received" });
+});
 
 app.post("/api/account-change-requests", requireAuth, accountChangeLimiter, async (req, res) => {
   const type = req.body.type;
