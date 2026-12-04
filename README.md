@@ -86,3 +86,8 @@ npm test
 ```
 
 These checks validate JavaScript syntax and the current integration tests. Passing tests do not replace real-device, browser, security, and network testing.
+
+
+## Dashboard interface
+
+The signed-in workspace uses the Dark visual direction from the approved reference: a dark charcoal and burgundy palette, left navigation, a shared-room conversation rail, central chat workspace, and a member directory with live online presence. The group-call panel uses a both-view layout: the local camera preview and remote participant video tiles appear together. The original login artwork remains a separate, unchanged asset.
