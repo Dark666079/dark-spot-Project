@@ -549,7 +549,7 @@ app.post("/api/messages/media", requireAuth, express.raw({ type: () => true, lim
   const filename = crypto.randomUUID() + definition.ext;
   const rawName = String(req.get("x-media-name") || "media" + definition.ext);
   let mediaName;
-  try { mediaName = decodeURIComponent(rawName).replace(/[\\/\\\\\\u0000-\\u001f]/g, "_").slice(0, 120) || "media" + definition.ext; }
+  try { mediaName = decodeURIComponent(rawName).replace(/[\/\x5c\x00-\x1f]/g, "_").slice(0, 120) || "media" + definition.ext; }
   catch { mediaName = "media" + definition.ext; }
   try {
     fs.writeFileSync(path.join(MESSAGE_MEDIA_DIR, filename), req.body, { flag: "wx", mode: 0o600 });
@@ -573,7 +573,7 @@ app.post("/api/messages/media", requireAuth, express.raw({ type: () => true, lim
 
 app.get("/media/messages/:filename", requireAuth, (req, res) => {
   const filename = String(req.params.filename || "");
-  if (!/^[0-9a-f-]{36}\\.(jpg|png|webp|gif|mp4|webm|ogg|wav|mp3|m4a)$/.test(filename)) return res.sendStatus(404);
+  if (!/^[0-9a-f-]{36}$/.test(filename.slice(0, 36)) || ![".jpg", ".png", ".webp", ".gif", ".mp4", ".webm", ".ogg", ".wav", ".mp3", ".m4a"].some(ext => filename.endsWith(ext))) return res.sendStatus(404);
   const media = db.prepare("SELECT media_mime AS mime FROM messages WHERE media_file = ?").get(filename);
   if (!media) return res.sendStatus(404);
   res.set({ "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox" });
