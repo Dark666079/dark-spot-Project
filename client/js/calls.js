@@ -40,8 +40,8 @@ function ensureTile(userId, username, participant = {}) {
   return tile;
 }
 function closePeer(userId) {
-  const pc = peerConnections.get(userId);
-  if (pc) pc.close();
+  const peer = peerConnections.get(userId);
+  if (peer?.pc) peer.pc.close();
   peerConnections.delete(userId);
   const tile = remoteTiles.get(userId);
   if (tile) tile.root.remove();
