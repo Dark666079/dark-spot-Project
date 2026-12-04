@@ -40,7 +40,7 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
 
       const body = String(typeof payload === "string" ? payload : payload?.body || "").trim();
       const clientMessageId = typeof payload === "object" && payload
-        ? String(payload.clientMessageId || "")
+        ? String(payload.clientMessageId || "").trim() || null
         : null;
       if (clientMessageId && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientMessageId)) {
         ack({ ok: false, error: "INVALID_CLIENT_MESSAGE_ID" });
