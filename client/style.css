@@ -667,3 +667,69 @@ body:has(#authPanel:not([hidden])) #togglePassword:focus-visible {
   #chatPanel button { transition: none; }
   #chatPanel button:not(:disabled):hover { transform: none; }
 }
+
+
+/* Mobile layout hardening for the interior workspace only. Login artwork is untouched. */
+html, body { max-width: 100%; overflow-x: clip; }
+#chatPanel, #chatPanel * { min-width: 0; }
+#chatPanel { width: 100%; max-width: 100%; }
+#chatPanel .account-tools,
+#chatPanel .messages,
+#chatPanel .message-form,
+#chatPanel > .hint { max-width: 100%; }
+#chatPanel .message-form input { flex: 1 1 0; min-width: 0; }
+#chatPanel .message-form .send-button { flex: 0 0 auto; }
+#chatPanel .video-tile video { max-width: 100%; }
+@media (max-width: 820px) {
+  .shell { width: min(100% - 24px, 760px); }
+  #chatPanel {
+    width: 100%;
+    margin-inline: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #chatPanel > * { min-width: 0; }
+  #chatPanel .chat-heading,
+  #chatPanel .user-tools { flex-wrap: wrap; }
+  #chatPanel .account-tools { grid-column: 1; }
+}
+@media (max-width: 520px) {
+  .shell { width: calc(100% - 20px); }
+  #chatPanel {
+    width: 100%;
+    margin: 14px 0 22px;
+    padding: 11px;
+    border-radius: 15px;
+  }
+  #chatPanel .chat-heading { align-items: stretch; }
+  #chatPanel .user-tools { width: 100%; max-width: 100%; }
+  #chatPanel .account-tools { padding: 12px; }
+  #chatPanel .account-tools form { min-width: 0; }
+  #chatPanel .messages {
+    width: 100%;
+    height: min(52svh, 440px);
+    min-height: 230px;
+    padding: 10px;
+  }
+  #chatPanel .message { max-width: 96%; overflow-wrap: anywhere; }
+  #chatPanel .message-form {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    gap: 6px;
+    padding: 7px;
+  }
+  #chatPanel .message-form input {
+    width: 0;
+    min-width: 0;
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  #chatPanel .message-form .send-button {
+    min-width: 60px;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  #chatPanel .call-controls { grid-template-columns: minmax(0, 1fr); }
+  #chatPanel .call-controls button { width: 100%; }
+  #chatPanel .video-grid { grid-template-columns: minmax(0, 1fr); }
+}
