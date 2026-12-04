@@ -82,6 +82,13 @@ These are baseline safeguards, not a claim that the system has undergone a profe
 
 The planned slow-network and emergency-connectivity architecture is documented in [docs/network-resilience.md](docs/network-resilience.md). The emergency route is conditional on a server and network path that can be reached from all participating providers; it is not available or guaranteed yet.
 
+
+### Optional public link from the local Owner launcher
+
+The local Owner control page can start and stop a Cloudflare Quick Tunnel for the main website only. It never tunnels the launcher control port. Install the free `cloudflared` command once on Windows (PowerShell: `winget install --id Cloudflare.cloudflared -e`), restart the launcher, sign in as Owner, start the main server, then choose **فعال‌کردن لینک عمومی**. The generated `trycloudflare.com` address is temporary and changes when the tunnel is restarted; copy it from the control page and share it only with invited friends. Choose **خاموش‌کردن لینک عمومی** to close the tunnel. Stopping the main server, logging out, closing the launcher, or losing the launcher heartbeat also closes the tunnel.
+
+This Quick Tunnel is a temporary public URL, not the reserved `dark-spot.cc.cd` domain. A named, stable domain still requires registering and configuring that domain. A public tunnel does not make the laptop or site available while the laptop, launcher, or internet connection is off.
+
 ## Development checks
 
 ```bash
