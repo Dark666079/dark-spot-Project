@@ -149,8 +149,12 @@ function startTunnel() {
       finish({ok:false,started:false,message:tunnelLastError});return;
     }
     tunnelChild=proc;
+    let tunnelOutput="";
     const capture=(chunk)=>{
-      const match=chunk.toString().match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+      // Keep a rolling buffer so a URL split across multiple process output
+      // chunks is still detected reliably.
+      tunnelOutput=(tunnelOutput+chunk.toString()).slice(-16000);
+      const match=tunnelOutput.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
       if(match && !tunnelUrl){tunnelUrl=match[0];finish({ok:true,started:true,url:tunnelUrl,message:"لینک عمومی فعال شد."});}
     };
     proc.stdout.on("data",capture); proc.stderr.on("data",capture);
