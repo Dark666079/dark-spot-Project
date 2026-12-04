@@ -38,7 +38,7 @@
         <form id="twoFactorChallengeForm">
           <label for="twoFactorLoginCode" data-i18n="twoFactorCode">کد تأیید</label>
           <input id="twoFactorLoginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="32" required>
-          <button class="primary" type="submit" data-i18n="twoFactorVerify">تأیید و ورود</button>
+          <div class="actions"><button class="primary" type="submit" data-i18n="twoFactorVerify">تأیید و ورود</button><button id="twoFactorBackButton" class="quiet-button" type="button" data-i18n="twoFactorBack">بازگشت به ورود</button></div>
         </form>
       </section>
       <section id="twoFactorSetup" class="account-tools" hidden>
