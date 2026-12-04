@@ -41,7 +41,7 @@ if not exist ".env" (
 )
 
 if not exist "OWNER-SETUP-KEY.txt" (
-  node -e "const f=require('fs'),s=f.readFileSync('.env','utf8'),m=s.match(/^OWNER_SETUP_TOKEN=(.+)$/m);if(!m)process.exit(1);f.writeFileSync('OWNER-SETUP-KEY.txt',m[1].trim()+'\\r\\n',{flag:'wx'});"
+  node -e "const f=require('fs'),s=f.readFileSync('.env','utf8'),m=s.match(/^OWNER_SETUP_TOKEN=(.+)$/m);if(!m)process.exit(1);f.writeFileSync('OWNER-SETUP-KEY.txt',m[1].trim()+'\r\n',{flag:'wx'});"
   if errorlevel 1 (
     echo Could not prepare the first-owner setup key.
     pause
