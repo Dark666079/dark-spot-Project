@@ -477,7 +477,7 @@ app.put("/api/profile/avatar-image", requireAuth, express.raw({ type: ["image/jp
   }
 });
 
-app.get("/media/avatars/:filename", (req, res) => {
+app.get("/media/avatars/:filename", requireAuth, (req, res) => {
   const filename = String(req.params.filename || "");
   if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(filename)) return res.sendStatus(404);
   res.set({ "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
