@@ -422,7 +422,7 @@ app.patch("/api/users/:id/role", requireAuth, requireOwner, (req, res) => {
   if (!["admin", "member"].includes(role)) {
     return res.status(400).json({ error: "INVALID_ROLE" });
   }
-  const result = db.prepare("UPDATE users SET role = ? WHERE id = ? AND role != 'owner'")
+  const result = db.prepare("UPDATE users SET role = ?, auth_version = auth_version + 1 WHERE id = ? AND role != 'owner'")
     .run(role, Number(req.params.id));
   if (!result.changes) return res.status(404).json({ error: "USER_NOT_FOUND" });
   res.json({ ok: true });
