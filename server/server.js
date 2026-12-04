@@ -1,6 +1,8 @@
 require("node:process").loadEnvFile(require("node:path").join(__dirname, "..", ".env"));
 
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const http = require("node:http");
 const express = require("express");
 const session = require("express-session");
@@ -16,7 +18,8 @@ const {
   MAX_CALL_PARTICIPANTS,
   SESSION_SECRET,
   OWNER_SETUP_TOKEN,
-  CLIENT_DIR
+  CLIENT_DIR,
+  DATA_DIR
 } = require("./config");
 const db = require("./db");
 const { createInvitationRouter } = require("./modules/invitations");
@@ -131,7 +134,9 @@ const nowIso = () => new Date().toISOString();
 const publicUser = (user) => ({
   id: user.id,
   username: user.username,
-  role: user.role
+  role: user.role,
+  avatarPreset: user.avatar_preset || "shadow",
+  avatarUrl: user.avatar_file ? "/media/avatars/" + user.avatar_file : null
 });
 
 const sessionUser = (user) => ({ ...publicUser(user), authVersion: user.auth_version ?? 0 });
@@ -434,12 +439,57 @@ app.patch("/api/account-change-requests/:id", requireAuth, requireOwner, (req, r
   res.json({ ok:true });
 });
 
+
+const AVATAR_DIR = path.join(DATA_DIR, "avatars");
+const AVATAR_PRESETS = new Set(["shadow", "nova", "raven", "phoenix", "zero", "crimson"]);
+fs.mkdirSync(AVATAR_DIR, { recursive: true });
+
+app.put("/api/profile/avatar", requireAuth, (req, res) => {
+  const preset = String(req.body.preset || "");
+  if (!AVATAR_PRESETS.has(preset)) return res.status(400).json({ error: "AVATAR_PRESET_INVALID" });
+  const user = db.prepare("SELECT avatar_file FROM users WHERE id = ?").get(req.session.user.id);
+  if (!user) return res.status(404).json({ error: "USER_NOT_FOUND" });
+  db.prepare("UPDATE users SET avatar_preset = ?, avatar_file = NULL WHERE id = ?").run(preset, req.session.user.id);
+  if (user.avatar_file) fs.promises.unlink(path.join(AVATAR_DIR, user.avatar_file)).catch(() => {});
+  res.json({ avatarPreset: preset, avatarUrl: null });
+});
+
+app.put("/api/profile/avatar-image", requireAuth, express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "2mb" }), (req, res) => {
+  if (!Buffer.isBuffer(req.body) || req.body.length < 16) return res.status(400).json({ error: "AVATAR_IMAGE_INVALID" });
+  const data = req.body;
+  let ext = null;
+  if (data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) ext = ".jpg";
+  else if (data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ext = ".png";
+  else if (data.subarray(0, 4).toString() === "RIFF" && data.subarray(8, 12).toString() === "WEBP") ext = ".webp";
+  if (!ext) return res.status(400).json({ error: "AVATAR_IMAGE_INVALID" });
+  const filename = crypto.randomUUID() + ext;
+  const target = path.join(AVATAR_DIR, filename);
+  try {
+    fs.writeFileSync(target, data, { flag: "wx", mode: 0o600 });
+    const previous = db.prepare("SELECT avatar_file FROM users WHERE id = ?").get(req.session.user.id);
+    db.prepare("UPDATE users SET avatar_file = ?, avatar_preset = 'shadow' WHERE id = ?").run(filename, req.session.user.id);
+    if (previous?.avatar_file) fs.promises.unlink(path.join(AVATAR_DIR, previous.avatar_file)).catch(() => {});
+    res.json({ avatarPreset: "shadow", avatarUrl: "/media/avatars/" + filename });
+  } catch (error) {
+    fs.promises.unlink(target).catch(() => {});
+    console.error(error);
+    res.status(500).json({ error: "AVATAR_SAVE_FAILED" });
+  }
+});
+
+app.get("/media/avatars/:filename", (req, res) => {
+  const filename = String(req.params.filename || "");
+  if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(filename)) return res.sendStatus(404);
+  res.set({ "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
+  res.sendFile(path.join(AVATAR_DIR, filename), (error) => { if (error && !res.headersSent) res.sendStatus(404); });
+});
+
 app.get("/api/members", requireAuth, (_req, res) => {
-  const members = db.prepare("SELECT id, username, role FROM users WHERE suspended_at IS NULL ORDER BY id").all();
+  const members = db.prepare("SELECT id, username, role, avatar_preset AS avatarPreset, avatar_file AS avatarFile FROM users WHERE suspended_at IS NULL ORDER BY id").all();
   const onlineIds = [...io.sockets.sockets.values()]
     .map((socket) => socket.request.session?.user?.id)
     .filter((id) => Number.isSafeInteger(id));
-  res.json({ members, onlineIds: [...new Set(onlineIds)] });
+  res.json({ members: members.map((member) => ({ id: member.id, username: member.username, role: member.role, avatarPreset: member.avatarPreset, avatarUrl: member.avatarFile ? "/media/avatars/" + member.avatarFile : null })), onlineIds: [...new Set(onlineIds)] });
 });
 
 app.get("/api/messages", requireAuth, (_req, res) => {
