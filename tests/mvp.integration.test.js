@@ -344,6 +344,12 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(demotion.status, 200);
   const staleAdminSession = await request("/api/users", { headers: { cookie: adminCookie } });
   assert.equal(staleAdminSession.status, 401, "demoted admins must lose their previous session");
+  const memberLoginAfterDemotion = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", password: "member-password-456" })
+  });
+  assert.equal(memberLoginAfterDemotion.status, 200);
+  const activeMemberCookie = cookieFrom(memberLoginAfterDemotion);
 
   const anonymousSocket = createSocket(base, { reconnection: false, timeout: 5000 });
   const anonymousError = await new Promise((resolve, reject) => {
@@ -373,7 +379,7 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(ownerCallState.selfUserId, owner.id);
 
   memberSocket = createSocket(base, {
-    extraHeaders: { Cookie: refreshedMemberCookie },
+    extraHeaders: { Cookie: activeMemberCookie },
     timeout: 5000,
     reconnection: false
   });
