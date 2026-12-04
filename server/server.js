@@ -434,6 +434,14 @@ app.patch("/api/account-change-requests/:id", requireAuth, requireOwner, (req, r
   res.json({ ok:true });
 });
 
+app.get("/api/members", requireAuth, (_req, res) => {
+  const members = db.prepare("SELECT id, username, role FROM users WHERE suspended_at IS NULL ORDER BY id").all();
+  const onlineIds = [...io.sockets.sockets.values()]
+    .map((socket) => socket.request.session?.user?.id)
+    .filter((id) => Number.isSafeInteger(id));
+  res.json({ members, onlineIds: [...new Set(onlineIds)] });
+});
+
 app.get("/api/messages", requireAuth, (_req, res) => {
   const messages = db.prepare(
     "SELECT id, user_id AS userId, username, body, created_at AS createdAt, edited_at AS editedAt FROM messages ORDER BY id DESC LIMIT 100"
