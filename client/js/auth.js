@@ -40,10 +40,10 @@ async function configureRegistration() {
     $("invitationField").hidden = true;
     $("registrationHint").textContent = translations[language][ownerSetupMode ? "setupHint" : "inviteHint"];
     $("registerButton").disabled = ownerSetupMode && !status.ownerSetupAvailable;
+    setAuthMode("login");
     if (ownerSetupMode && !status.ownerSetupAvailable) {
       $("authError").textContent = translations[language].ownerSetupDisabled;
     }
-    setAuthMode("login");
   } catch (error) {
     $("authError").textContent = errorText(error.message);
   }
