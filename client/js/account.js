@@ -82,6 +82,21 @@ $("createInvitationButton").addEventListener("click", async () => {
   $("newInvitationCode").textContent = "";
   try {
     const { invitation } = await api("/api/invitations", { method:"POST", body:JSON.stringify({}) });
+    const shareUrl = new URL("/", window.location.origin);
+    shareUrl.searchParams.set("invite", invitation.code);
+    const link = $("invitationShareLink");
+    link.href = shareUrl.toString();
+    link.textContent = shareUrl.toString();
+    link.hidden = false;
+    $("copyInvitationLinkButton").hidden = false;
+    $("copyInvitationLinkButton").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(shareUrl.toString());
+        $("newInvitationCode").textContent = translations[language].invitationLinkCopied;
+      } catch {
+        $("newInvitationCode").textContent = shareUrl.toString();
+      }
+    };
     $("newInvitationCode").textContent = translations[language].invitationCreated + " " + invitation.code;
     await loadOwnerInvitations();
   } catch (error) {
