@@ -551,10 +551,11 @@ const MEDIA_TYPES = {
 };
 
 app.post("/api/messages/media", requireAuth, mediaUploadLimiter, express.raw({ type: () => true, limit: "12mb" }), (req, res) => {
-  if (!Buffer.isBuffer(req.body) || req.body.length < 12) return res.status(400).json({ error: "MEDIA_INVALID" });
   const mime = String(req.get("content-type") || "").split(";")[0].toLowerCase();
   const definition = MEDIA_TYPES[mime];
-  if (!definition || !definition.signatures.some(check => check(req.body))) return res.status(415).json({ error: "MEDIA_TYPE_NOT_ALLOWED" });
+  if (!definition) return res.status(415).json({ error: "MEDIA_TYPE_NOT_ALLOWED" });
+  if (!Buffer.isBuffer(req.body) || req.body.length < 12) return res.status(400).json({ error: "MEDIA_INVALID" });
+  if (!definition.signatures.some(check => check(req.body))) return res.status(415).json({ error: "MEDIA_TYPE_NOT_ALLOWED" });
   const filename = crypto.randomUUID() + definition.ext;
   const rawName = String(req.get("x-media-name") || "media" + definition.ext);
   let mediaName;
