@@ -4,7 +4,9 @@ const { spawn } = require("node:child_process");
 const path = require("node:path");
 
 const HOST = "127.0.0.1";
-const PORT = Number(process.env.LAUNCHER_PORT || 4317);
+// The Windows control app and its health check use this fixed loopback port.
+// Do not let .env silently move the panel to a different port.
+const PORT = 4317;
 const ROOT = path.resolve(__dirname, "..");
 const token = crypto.randomBytes(32).toString("hex");
 const STOP_TIMEOUT_MS = 5000;
