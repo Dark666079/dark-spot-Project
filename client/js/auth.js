@@ -13,26 +13,10 @@ function setAuthMode(mode) {
   if (registering) $(ownerSetupMode ? "setupToken" : "invitationCode").focus();
 }
 
-function showAuthStep(step) {
-  $("authForm").hidden = step !== "login";
-  $("registrationHint").hidden = step !== "login";
-  $("twoFactorChallenge").hidden = step !== "challenge";
-  $("twoFactorSetup").hidden = step !== "setup";
-  $("twoFactorRecovery").hidden = step !== "recovery";
+function showAuthStep() {
+  $("authForm").hidden = false;
+  $("registrationHint").hidden = false;
   $("authError").textContent = "";
-}
-
-async function beginTwoFactorSetup() {
-  showAuthStep("setup");
-  try {
-    const data = await api("/api/2fa/setup", { method:"POST", body:JSON.stringify({}) });
-    $("twoFactorSecret").textContent = data.secret;
-    $("twoFactorSetupCode").value = "";
-    $("twoFactorSetupCode").focus();
-  } catch (error) {
-    $("authError").textContent = errorText(error.message);
-    showAuthStep("login");
-  }
 }
 
 async function authenticate(mode) {
@@ -52,57 +36,11 @@ async function authenticate(mode) {
       }
     }
     const data = await api(endpoint, { method:"POST", body:JSON.stringify(payload) });
-    if (data.requiresTwoFactor) {
-      showAuthStep("challenge");
-      $("twoFactorLoginCode").value = "";
-      $("twoFactorLoginCode").focus();
-    } else if (data.requiresTwoFactorSetup) {
-      await beginTwoFactorSetup();
-    } else {
-      showChat(data.user);
-    }
-  } catch (error) {
-    $("authError").textContent = errorText(error.message);
-  }
-}
-
-$("twoFactorBackButton").addEventListener("click", () => { showAuthStep("login"); $("twoFactorLoginCode").value = ""; });
-
-$("twoFactorChallengeForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  try {
-    const data = await api("/api/login/verify", {
-      method:"POST",
-      body:JSON.stringify({ code:$("twoFactorLoginCode").value.trim() })
-    });
     showChat(data.user);
   } catch (error) {
     $("authError").textContent = errorText(error.message);
   }
-});
-
-$("twoFactorSetupForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  try {
-    const data = await api("/api/2fa/confirm", {
-      method:"POST",
-      body:JSON.stringify({ code:$("twoFactorSetupCode").value.trim() })
-    });
-    $("twoFactorRecoveryCodes").textContent = data.recoveryCodes.join("\\n");
-    showAuthStep("recovery");
-  } catch (error) {
-    $("authError").textContent = errorText(error.message);
-  }
-});
-
-$("finishTwoFactorButton").addEventListener("click", async () => {
-  try {
-    const { user } = await api("/api/me");
-    showChat(user);
-  } catch (error) {
-    $("authError").textContent = errorText(error.message);
-  }
-});
+}
 
 async function configureRegistration() {
   try {
