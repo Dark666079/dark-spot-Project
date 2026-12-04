@@ -70,25 +70,36 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
     if (!response || !response.ok) return null;
     return response.text();
   });
-  const tokenMatch = html.match(/const key="([a-f0-9]{64})"/);
-  assert.ok(tokenMatch, "control page should contain its temporary private token");
-  const token = tokenMatch[1];
-  const headers = { "x-launcher-token": token, Origin: base };
+  assert.equal(html.includes("x-launcher-token"), false, "browser page must not receive the internal launcher token");
+  assert.equal(html.includes("OWNER_SETUP_TOKEN"), false, "setup secret must never be embedded in the page");
 
   const initialStatus = await fetch(base + "/control/status");
-  assert.equal(initialStatus.status, 200);
-  assert.equal((await initialStatus.json()).running, false);
-
+  assert.equal(initialStatus.status, 401);
   const denied = await fetch(base + "/control/start", { method: "POST", headers: { Origin: base } });
-  assert.equal(denied.status, 403);
+  assert.equal(denied.status, 401);
 
-  const badOrigin = await fetch(base + "/control/start", {
+  const badOrigin = await fetch(base + "/control/login", {
     method: "POST",
-    headers: { ...headers, Origin: "http://example.invalid" }
+    headers: { Origin: "http://example.invalid", "content-type": "application/json" },
+    body: JSON.stringify({ setupToken: "launcher-test-owner-setup-token-long-enough-123456" })
   });
   assert.equal(badOrigin.status, 403);
 
-  const startResponse = await fetch(base + "/control/start", { method: "POST", headers });
+  const loginResponse = await fetch(base + "/control/login", {
+    method: "POST",
+    headers: { Origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ setupToken: "launcher-test-owner-setup-token-long-enough-123456" })
+  });
+  assert.equal(loginResponse.status, 200, output);
+  const cookie = (loginResponse.headers.get("set-cookie") || "").split(";")[0];
+  assert.match(cookie, /^darkspot_control=/);
+  const headers = { Origin: base, Cookie: cookie, "content-type": "application/json" };
+
+  const authenticatedStatus = await fetch(base + "/control/status", { headers });
+  assert.equal(authenticatedStatus.status, 200);
+  assert.equal((await authenticatedStatus.json()).running, false);
+
+  const startResponse = await fetch(base + "/control/start", { method: "POST", headers, body: "{}" });
   assert.equal(startResponse.status, 200, output);
   assert.equal((await startResponse.json()).started, true);
 
@@ -99,17 +110,24 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   });
   assert.equal(appStatus.name, "Dark-Spot");
 
-  const runningStatus = await fetch(base + "/control/status");
+  const runningStatus = await fetch(base + "/control/status", { headers });
   assert.equal((await runningStatus.json()).running, true);
 
-  const stopResponse = await fetch(base + "/control/stop", { method: "POST", headers });
+  const heartbeat = await fetch(base + "/control/heartbeat", { method: "POST", headers, body: "{}" });
+  assert.equal(heartbeat.status, 200);
+
+  const stopResponse = await fetch(base + "/control/stop", { method: "POST", headers, body: "{}" });
   assert.equal(stopResponse.status, 200);
   assert.equal((await stopResponse.json()).stopped, true);
 
   await waitFor(async () => {
-    const response = await fetch(base + "/control/status");
+    const response = await fetch(base + "/control/status", { headers });
     return !(await response.json()).running;
   });
 
+  const logout = await fetch(base + "/control/logout", { method: "POST", headers, body: "{}" });
+  assert.equal(logout.status, 200);
+  const afterLogout = await fetch(base + "/control/status", { headers });
+  assert.equal(afterLogout.status, 401);
   await assert.rejects(() => fetch(appBase + "/api/status"));
 });
