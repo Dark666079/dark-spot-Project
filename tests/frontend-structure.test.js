@@ -84,7 +84,7 @@ test("Owner and Admin have a dedicated member-management panel", () => {
   assert.match(html, /id="adminUsers"/);
   const account = read("client/js/account.js");
   assert.match(account, /async function loadOwnerUsers\(\)/);
-  assert.match(account, /\/api\/users\/\s*\+\s*user\.id\s*\+\s*"\/suspension"/);
+  assert.match(account, /\/api\/users\/"\s*\+\s*user\.id\s*\+\s*"\/suspension"/);
   const server = read("server/server.js");
   assert.match(server, /app\.post\("\/api\/users", requireAuth, requireAdmin/);
   assert.match(server, /app\.patch\("\/api\/users\/:id\/suspension", requireAuth, requireAdmin/);
