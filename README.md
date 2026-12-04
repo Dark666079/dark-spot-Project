@@ -6,7 +6,7 @@ A private Persian/English chat and group-calling website for a small group of fr
 
 - Responsive Persian (RTL) and English (LTR) interface.
 - Username/password sign-in; the first account is created through a one-time Owner setup key.
-- New Member registration uses a single-use invitation created by the Owner; invitations expire after 96 hours.
+- New Member registration uses a single-use invitation created by the Owner; invitations expire after 96 hours. Admins can also create Member accounts directly from the member-management panel.
 - Maximum of 6 accounts and 6 call participants.
 - Shared realtime chat stored in SQLite. Members can edit their own messages; Owner and Admin can delete messages for everyone.
 - Group audio/video calling uses peer-to-peer WebRTC. The Owner can moderate other participants' microphone and camera.
@@ -71,7 +71,7 @@ WebRTC currently uses a public STUN server only. Some network/NAT combinations r
 - Same-origin checks for browser state-changing API requests.
 - Separate rate limits for sign-in failures, initial Owner setup, registrations, and account-change requests.
 - Session cookies are HTTP-only and SameSite; production cookies are Secure.
-- Role changes invalidate existing sessions so a demoted account cannot keep its previous privileges.
+- Role changes and suspensions invalidate existing sessions and disconnect active sockets so an account cannot keep its previous privileges.
 - Passwords are hashed with bcrypt before storage; invitation codes are stored as SHA-256 hashes.
 - Owner-only routes verify the current role through authenticated server middleware.
 
