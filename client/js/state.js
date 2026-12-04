@@ -1,4 +1,5 @@
 let language = "fa";
+let authMode = "login";
 let currentUser = null;
 let socket = null;
 let ownerSetupMode = false;
