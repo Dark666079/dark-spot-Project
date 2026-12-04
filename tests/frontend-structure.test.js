@@ -60,3 +60,9 @@ test("account recovery is separate from account creation and explains verificati
   assert.match(translations, /forgotPassword:/);
   assert.match(translations, /recoveryHint:/);
 });
+
+
+test("peer cleanup closes the stored WebRTC connection", () => {
+  const calls = read("client/js/calls.js");
+  assert.match(calls, /const peer = peerConnections\.get\(userId\);\s*if \(peer\?\.pc\) peer\.pc\.close\(\);/);
+});
