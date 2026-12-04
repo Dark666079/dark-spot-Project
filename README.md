@@ -1,33 +1,34 @@
 # Dark-Spot
 
-Private messaging and video calling platform for a small group of friends.
+A private Persian/English chat and group-calling website for a small group of friends.
 
-## Current MVP
+## Current scope
 
-- Persian and English responsive interface.
-- Username/password login.
-- First owner is created through a one-time setup flow protected by `OWNER_SETUP_TOKEN`.
-- New member registration requires a single-use invitation created by the owner; invitations expire after 96 hours.
-- Maximum of 6 accounts.
-- Owner can promote members to admin; owner role cannot be reassigned through the member-role endpoint.
-- Realtime group chat with messages stored in SQLite; authors can edit their own messages, and admins/owner can delete any message for everyone.
-- Group WebRTC audio/video calls for up to 6 participants, with independent microphone and camera controls for every participant, including the owner.
-- Call signaling is authenticated and relays peer offers, answers, and ICE candidates through Socket.IO. Media streams are peer-to-peer; the server does not record audio or video.
+- Responsive Persian (RTL) and English (LTR) interface.
+- Username/password sign-in; the first account is created through a one-time Owner setup key.
+- New Member registration uses a single-use invitation created by the Owner; invitations expire after 96 hours. Admins can also create Member accounts directly from the member-management panel.
+- Maximum of 6 accounts and 6 call participants.
+- Shared realtime chat stored in SQLite. Members can edit their own messages; Owner and Admin can delete messages for everyone.
+- Group audio/video calling uses peer-to-peer WebRTC. The Owner can moderate other participants' microphone and camera.
+- Separate local Owner control website for starting and stopping the server. There is no Windows desktop application or EXE.
 
 ## Requirements
 
 - Node.js 22 or newer
 - npm
 
-## Run locally
+## Run the main website
+
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-Set both a cryptographically random `SESSION_SECRET` (at least 32 characters) and a separate random `OWNER_SETUP_TOKEN` before starting the server. Startup is refused if `SESSION_SECRET` is missing or too short. Keep both values private and do not commit them to GitHub. The owner setup token must be at least 32 characters long.
+Set a private random `SESSION_SECRET` (at least 32 characters) and a separate random `OWNER_SETUP_TOKEN`. Two-factor authentication is required by default; `REQUIRE_TWO_FACTOR` is enabled unless explicitly set to `false` for isolated test environments. Never commit the `.env` file or share these values.
 
 Windows PowerShell:
+
 ```powershell
 $env:SESSION_SECRET="replace-with-a-long-random-secret"
 $env:OWNER_SETUP_TOKEN="replace-with-a-separate-random-token-at-least-32-characters"
@@ -35,44 +36,69 @@ npm start
 ```
 
 Linux/macOS:
+
 ```bash
 export SESSION_SECRET="replace-with-a-long-random-secret"
 export OWNER_SETUP_TOKEN="replace-with-a-separate-random-token-at-least-32-characters"
 npm start
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. On a new database, use the Owner setup key to create the first Owner. Once an Owner exists, the initial setup route is permanently closed for that database.
 
-The SQLite database is created in `data/dark-spot.sqlite`. It stores accounts, messages, invitations, and persistent login sessions. Password approval increments the account session version and invalidates that user’s previous sessions. Socket chat is limited to 8 messages per 10 seconds per connection. In production, the app trusts one reverse proxy hop so secure cookies work correctly behind an HTTPS tunnel. On a fresh database, create the owner from the setup screen using `OWNER_SETUP_TOKEN`. Once the owner exists, the setup route is permanently closed for that database. The owner creates invitations from the owner panel; each invitation is single-use and expires exactly 96 hours after creation. Registration without a valid invitation is rejected. Do not expose the server publicly until HTTPS/tunnel configuration and further security testing are completed.
+The SQLite database is stored at `data/dark-spot.sqlite` by default. Keep backups of this file. The server requires a valid session secret before it starts.
 
-## Hosting plan
+## Separate local server-control website
 
-The target is to run the server on the owner's computer. Friends will connect through a public HTTPS address (not LAN); when the owner's computer is off, the service will be unavailable. A tunnel option will be evaluated after the local MVP is tested.
+The Owner control website is a separate local web page, not a desktop app:
 
-## Next milestones
+- On Windows, double-click `Dark-Spot-Control.bat`. It checks Node.js, creates a private `.env` if needed, installs missing dependencies, checks the project, and opens the local control page.
+- On any platform, after dependencies and private environment variables are configured, run `npm run launcher`.
+- Open http://127.0.0.1:4317. Use the page's Start and Stop controls.
+- The controller binds only to `127.0.0.1`; it is not exposed to friends or the public internet.
+- Keep the launcher process running while the server is active. The control page requires the Owner username/password after the first Owner has been created. Before that first account exists, the one-time setup key in `OWNER-SETUP-KEY.txt` can unlock the controller; this key is no longer accepted after Owner creation.\n- The browser session uses an HTTP-only, SameSite cookie; the internal process-control token is never sent to browser JavaScript. Mutating requests are same-origin checked, and the control session expires after 30 seconds without a browser heartbeat. Closing the control page therefore stops the server after the heartbeat timeout; closing the launcher or logging out the Owner also stops it.
 
-1. Test registration, login, message persistence, and owner permissions.
-2. Complete security hardening: persistent session storage, secure cookie/HTTPS configuration, session revocation, and Socket.IO rate limits.
-3. Add WebRTC audio/video rooms for up to 6 people.
-4. Add public HTTPS tunnel deployment and production session handling.
-5. Add optional games/entertainment after core chat and calls are stable.
-\n\n## Group calls\n\nCalls use a peer-to-peer WebRTC mesh with a maximum of 6 participants. Each participant can independently enable or disable their own microphone and camera; the owner has the same controls as everyone else. The current ICE configuration uses a public STUN server only. Some network/NAT combinations will not establish a direct connection without a TURN relay, so calls must be tested over HTTPS on the actual networks before being considered production-ready. Camera and microphone access require a secure context (HTTPS, or localhost during local development).\n\n\nCall moderation: the owner can independently disable or re-enable another participant's microphone or camera while they are in the call. The server authorizes this action against the current database role and enforces the restriction in participant media state; the participant's browser stops and removes the affected local media track. Participants are notified when a restriction is applied or released.\n\n\n## Message moderation\n\nEvery signed-in user can edit only messages they authored. The owner and admins can delete any message for everyone. Both actions are authorized on the server using the message author ID and the user's current database role; successful edits and deletions are broadcast to all connected chat clients. Existing databases are migrated automatically to add the message edit timestamp.\n
+The control page is intentionally separate from the main Dark-Spot website. Do not expose it through a public tunnel or reverse proxy.
 
-## Local owner launcher (Windows)
+## Network and production notes
 
-On Windows, double-click `Dark-Spot-Control.bat` in the project folder. It checks Node.js 22+, creates a private local `.env` file with random secrets if one does not exist, installs missing dependencies, checks JavaScript syntax, and opens the control page.
+The main server listens on the configured host (by default `0.0.0.0`) so it can later be reached through a carefully configured HTTPS tunnel. Do not expose it publicly until HTTPS, tunnel access controls, and security testing are complete.
 
-The control page is available at `http://127.0.0.1:4317`. Use **روشن کردن سرور** and **خاموش کردن سرور**. The page refreshes the actual process status every two seconds and reports startup/shutdown errors. The launcher listens only on `127.0.0.1`, so it is not accessible through the public internet.
+WebRTC currently uses a public STUN server only. Some network/NAT combinations require a TURN relay, so calls may not connect on every network. Camera and microphone access require HTTPS or localhost.
 
-Keep the launcher window open while the server is running. Closing the launcher stops its server process. When the authenticated Owner logs out, the app asks the local launcher to stop the server; the launcher remains available so it can be started again.
+## Security controls currently implemented
 
-For manual use on Windows, macOS, or Linux, install dependencies, create a private `.env` containing separate random values for `SESSION_SECRET` and `OWNER_SETUP_TOKEN`, then run `npm run launcher`. Opening `npm start` directly bypasses the control panel and owner-logout shutdown behavior.
+- HTTP security headers with a restrictive Content Security Policy.
+- Same-origin checks for browser state-changing API requests.
+- Separate rate limits for sign-in failures, initial Owner setup, registrations, and account-change requests.
+- Session cookies are HTTP-only and SameSite; production cookies are Secure.
+- Role changes and suspensions invalidate existing sessions and disconnect active sockets so an account cannot keep its previous privileges.
+- Passwords are hashed with bcrypt before storage; invitation codes are stored as SHA-256 hashes.
+- Owner-only routes verify the current role through authenticated server middleware.
+- Two-factor sign-in is required by default for every account. TOTP secrets are encrypted at rest using a key derived from `SESSION_SECRET`; authenticator codes are verified with replay protection. Ten one-time recovery codes are generated at enrollment and only their keyed hashes are stored. Users must save the recovery codes when shown; they are not displayed again.
 
-**Important:** do not upload `.env` to GitHub or share its contents. The control panel is a local process controller, not a packaged desktop installer. Before public hosting, HTTPS/tunnel configuration and additional security testing are still required.
+These are baseline safeguards, not a claim that the system has undergone a professional security audit. A production TURN relay and a complete public-deployment review are not implemented yet. Two-factor authentication is implemented, but still needs hands-on testing with authenticator apps and a security review before public exposure.
 
-## Packaged Windows control app
+## Network resilience
 
-A Windows desktop wrapper is available under `launcher/windows`. The Windows GitHub Actions workflow builds a portable folder containing `Dark-Spot-Control.exe`, the local launcher, server files, and the installed Node dependencies. Download the `Dark-Spot-Control-Windows-x64` artifact from the latest successful **Build Dark Spot Windows Control App** run in the repository's Actions tab, extract it, and double-click `Dark-Spot-Control.exe`.
+The planned slow-network and emergency-connectivity architecture is documented in [docs/network-resilience.md](docs/network-resilience.md). The emergency route is conditional on a server and network path that can be reached from all participating providers; it is not available or guaranteed yet.
 
-Requirements: Windows 10/11 x64, Node.js 22 or newer, and the Microsoft Edge WebView2 Runtime. Keep the extracted folder together; do not move the EXE away from its accompanying folders. The app creates a private `.env` file on first launch and requests the launcher to stop the server when the app closes. This is a portable desktop control app, not a standalone server installer.
 
+### Optional public link from the local Owner launcher
+
+The local Owner control page can start and stop a Cloudflare Quick Tunnel for the main website only. It never tunnels the launcher control port. Install the free `cloudflared` command once on Windows (PowerShell: `winget install --id Cloudflare.cloudflared -e`), restart the launcher, sign in as Owner, start the main server, then choose **فعال‌کردن لینک عمومی**. The generated `trycloudflare.com` address is temporary and changes when the tunnel is restarted; copy it from the control page and share it only with invited friends. Choose **خاموش‌کردن لینک عمومی** to close the tunnel. Stopping the main server, logging out, closing the launcher, or losing the launcher heartbeat also closes the tunnel.
+
+This Quick Tunnel is a temporary public URL, not the reserved `dark-spot.cc.cd` domain. A named, stable domain still requires registering and configuring that domain. A public tunnel does not make the laptop or site available while the laptop, launcher, or internet connection is off.
+
+## Development checks
+
+```bash
+npm run check
+npm test
+```
+
+These checks validate JavaScript syntax and the current integration tests. Passing tests do not replace real-device, browser, security, and network testing.
+
+
+## Dashboard interface
+
+The signed-in workspace uses the Dark visual direction from the approved reference: a dark charcoal and burgundy palette, left navigation, a shared-room conversation rail, central chat workspace, and a member directory with live online presence. The group-call panel uses a both-view layout: the local camera preview and remote participant video tiles appear together. The original login artwork remains a separate, unchanged asset.

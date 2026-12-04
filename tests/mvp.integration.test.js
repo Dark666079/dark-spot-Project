@@ -54,6 +54,7 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
       DB_PATH: path.join(tempDir, "test.sqlite"),
       SESSION_SECRET: "test-only-session-secret-with-enough-length",
       OWNER_SETUP_TOKEN: "test-owner-setup-token-very-long",
+      REQUIRE_TWO_FACTOR: "false",
       NODE_ENV: "test"
     },
     stdio: ["ignore", "pipe", "pipe"]
@@ -84,6 +85,19 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
 
   const statusResponse = await request("/api/status");
   assert.equal(statusResponse.status, 200);
+  const contentSecurityPolicy = statusResponse.headers.get("content-security-policy") || "";
+  assert.match(contentSecurityPolicy, /default-src 'self'/);
+  assert.match(contentSecurityPolicy, /frame-ancestors 'none'/);
+  assert.match(contentSecurityPolicy, /object-src 'none'/);
+
+  const crossSiteSetup = await request("/api/setup", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "https://untrusted.example" },
+    body: JSON.stringify({ username: "blocked_owner", password: "owner-password-123", setupToken: "test-owner-setup-token-very-long" })
+  });
+  assert.equal(crossSiteSetup.status, 403);
+  assert.equal((await crossSiteSetup.json()).error, "CROSS_SITE_REQUEST_BLOCKED");
+
   const status = await statusResponse.json();
   assert.equal(status.maxUsers, 6);
   assert.equal(status.maxCallParticipants, 6);
@@ -261,23 +275,6 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   });
   assert.equal(revokedUse.status, 403);
 
-  for (let index = 3; index <= 6; index += 1) {
-    const invitation = await createInvitation();
-    const extraAccount = await request("/api/register", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: "member_" + index, password: "member-password-123", invitationCode: invitation.code })
-    });
-    assert.equal(extraAccount.status, 201);
-  }
-  const seventhAccount = await request("/api/register", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username: "seventh_user", password: "member-password-123" })
-  });
-  assert.equal(seventhAccount.status, 403);
-  assert.equal((await seventhAccount.json()).error, "INVITATION_INVALID");
-
   const memberCannotCreateInvitation = await request("/api/invitations", {
     method: "POST", headers: { cookie: refreshedMemberCookie, "content-type": "application/json" }, body: JSON.stringify({})
   });
@@ -297,6 +294,8 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
     body: JSON.stringify({ role: "admin" })
   });
   assert.equal(promotion.status, 200);
+  const oldMemberSession = await request("/api/me", { headers: { cookie: refreshedMemberCookie } });
+  assert.equal(oldMemberSession.status, 401, "role changes must invalidate existing sessions");
 
   const adminLogin = await request("/api/login", {
     method: "POST", headers: { "content-type": "application/json" },
@@ -305,6 +304,90 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(adminLogin.status, 200);
   const adminCookie = cookieFrom(adminLogin);
   assert.equal((await adminLogin.json()).user.role, "admin");
+
+  const adminCreatedMember = await request("/api/users", {
+    method: "POST",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin_created", password: "created-member-password-123" })
+  });
+  assert.equal(adminCreatedMember.status, 201);
+  const adminCreatedUser = (await adminCreatedMember.json()).user;
+  assert.equal(adminCreatedUser.role, "member");
+
+  const adminUserList = await request("/api/users", { headers: { cookie: adminCookie } });
+  assert.equal(adminUserList.status, 200);
+  const adminVisibleUsers = (await adminUserList.json()).users;
+  assert.ok(adminVisibleUsers.some((user) => user.id === adminCreatedUser.id));
+  assert.ok(!adminVisibleUsers.some((user) => user.role === "owner" || user.role === "admin"));
+
+  const adminCannotSuspendOwner = await request("/api/users/" + owner.id + "/suspension", {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ suspended: true })
+  });
+  assert.equal(adminCannotSuspendOwner.status, 403);
+
+  const adminCannotSuspendSelf = await request("/api/users/" + member.id + "/suspension", {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ suspended: true })
+  });
+  assert.equal(adminCannotSuspendSelf.status, 403);
+
+  const preSuspendLogin = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin_created", password: "created-member-password-123" })
+  });
+  assert.equal(preSuspendLogin.status, 200);
+  const preSuspendCookie = cookieFrom(preSuspendLogin);
+
+  const suspendMember = await request("/api/users/" + adminCreatedUser.id + "/suspension", {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ suspended: true })
+  });
+  assert.equal(suspendMember.status, 200);
+  const suspendedLogin = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin_created", password: "created-member-password-123" })
+  });
+  assert.equal(suspendedLogin.status, 403);
+  assert.equal((await suspendedLogin.json()).error, "ACCOUNT_SUSPENDED");
+  const staleSuspendedSession = await request("/api/me", { headers: { cookie: preSuspendCookie } });
+  assert.equal(staleSuspendedSession.status, 401);
+
+  const restoreMember = await request("/api/users/" + adminCreatedUser.id + "/suspension", {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ suspended: false })
+  });
+  assert.equal(restoreMember.status, 200);
+
+  for (let index = 3; index <= 5; index += 1) {
+    const invitation = await createInvitation();
+    const extraAccount = await request("/api/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: "member_" + index, password: "member-password-123", invitationCode: invitation.code })
+    });
+    assert.equal(extraAccount.status, 201);
+  }
+  const overCapacityAdminCreate = await request("/api/users", {
+    method: "POST",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ username: "overflow_member", password: "overflow-password-123" })
+  });
+  assert.equal(overCapacityAdminCreate.status, 403);
+  assert.equal((await overCapacityAdminCreate.json()).error, "USER_LIMIT");
+
+  const seventhAccount = await request("/api/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "seventh_user", password: "member-password-123" })
+  });
+  assert.equal(seventhAccount.status, 403);
+  assert.equal((await seventhAccount.json()).error, "INVITATION_INVALID");
+
   const adminInvitationAttempt = await request("/api/invitations", {
     method: "POST", headers: { cookie: adminCookie, "content-type": "application/json" }, body: JSON.stringify({})
   });
@@ -320,6 +403,21 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(usersResponse.status, 200);
   const users = (await usersResponse.json()).users;
   assert.equal(users.find((user) => user.id === member.id).role, "admin");
+
+  const demotion = await request("/api/users/" + member.id + "/role", {
+    method: "PATCH",
+    headers: { cookie: ownerCookie, "content-type": "application/json" },
+    body: JSON.stringify({ role: "member" })
+  });
+  assert.equal(demotion.status, 200);
+  const staleAdminSession = await request("/api/users", { headers: { cookie: adminCookie } });
+  assert.equal(staleAdminSession.status, 401, "demoted admins must lose their previous session");
+  const memberLoginAfterDemotion = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", password: "member-password-456" })
+  });
+  assert.equal(memberLoginAfterDemotion.status, 200);
+  const activeMemberCookie = cookieFrom(memberLoginAfterDemotion);
 
   const anonymousSocket = createSocket(base, { reconnection: false, timeout: 5000 });
   const anonymousError = await new Promise((resolve, reject) => {
@@ -349,7 +447,7 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(ownerCallState.selfUserId, owner.id);
 
   memberSocket = createSocket(base, {
-    extraHeaders: { Cookie: refreshedMemberCookie },
+    extraHeaders: { Cookie: activeMemberCookie },
     timeout: 5000,
     reconnection: false
   });
@@ -437,15 +535,58 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
       resolve(message);
     });
   });
-  socket.emit("chat:send", "dark-spot integration test message");
+  const clientMessageId = "11111111-1111-4111-8111-111111111111";
+  const firstMessageAck = new Promise(resolve => {
+    socket.emit("chat:send", { clientMessageId, body: "dark-spot integration test message" }, resolve);
+  });
   const received = await incomingMessage;
+  const firstAck = await firstMessageAck;
   assert.equal(received.body, "dark-spot integration test message");
   assert.equal(received.username, "owner_test");
+  assert.equal(firstAck.ok, true);
+  assert.equal(firstAck.duplicate, false);
+  assert.equal(firstAck.message.id, received.id);
+
+  const duplicateAck = await new Promise(resolve => {
+    socket.emit("chat:send", { clientMessageId, body: "dark-spot integration test message" }, resolve);
+  });
+  assert.equal(duplicateAck.ok, true);
+  assert.equal(duplicateAck.duplicate, true);
+  assert.equal(duplicateAck.message.id, received.id);
 
   const messagesResponse = await request("/api/messages", { headers: { cookie: ownerCookie } });
   assert.equal(messagesResponse.status, 200);
   const messages = (await messagesResponse.json()).messages;
-  assert.ok(messages.some((message) => message.body === "dark-spot integration test message"));
+  assert.equal(messages.filter((message) => message.body === "dark-spot integration test message").length, 1, "retrying a client message ID must not create duplicates");
+
+  const mediaReceived = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Uploaded media was not broadcast to chat members")), 5000);
+    memberSocket.once("chat:message", (message) => { clearTimeout(timer); resolve(message); });
+  });
+  const imageBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+  const mediaUpload = await request("/api/messages/media", {
+    method: "POST",
+    headers: { cookie: ownerCookie, "content-type": "image/png", "x-media-name": encodeURIComponent("test-image.png") },
+    body: imageBytes
+  });
+  assert.equal(mediaUpload.status, 201);
+  const uploadedMedia = (await mediaUpload.json()).message;
+  assert.equal(uploadedMedia.mediaMime, "image/png");
+  assert.equal(uploadedMedia.mediaName, "test-image.png");
+  assert.ok(uploadedMedia.mediaUrl.startsWith("/media/messages/"));
+  const broadcastMedia = await mediaReceived;
+  assert.equal(broadcastMedia.id, uploadedMedia.id);
+  const mediaHistory = await request("/api/messages", { headers: { cookie: activeMemberCookie } });
+  assert.ok((await mediaHistory.json()).messages.some(message => message.id === uploadedMedia.id && message.mediaMime === "image/png"));
+  const mediaDownload = await request(uploadedMedia.mediaUrl, { headers: { cookie: activeMemberCookie } });
+  assert.equal(mediaDownload.status, 200);
+  assert.equal(mediaDownload.headers.get("content-type").split(";")[0], "image/png");
+  const anonymousMediaDownload = await request(uploadedMedia.mediaUrl);
+  assert.equal(anonymousMediaDownload.status, 401);
+  const unsupportedMedia = await request("/api/messages/media", {
+    method: "POST", headers: { cookie: ownerCookie, "content-type": "image/svg+xml" }, body: "<svg></svg>"
+  });
+  assert.equal(unsupportedMedia.status, 415);
 
   const memberMessageReceived = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Member chat message was not broadcast")), 5000);
@@ -456,7 +597,7 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(memberMessage.userId, member.id);
 
   const memberEditsOwnMessage = await request("/api/messages/" + memberMessage.id, {
-    method: "PATCH", headers: { cookie: refreshedMemberCookie, "content-type": "application/json" },
+    method: "PATCH", headers: { cookie: activeMemberCookie, "content-type": "application/json" },
     body: JSON.stringify({ body: "member edited their own message" })
   });
   assert.equal(memberEditsOwnMessage.status, 200);
@@ -479,12 +620,25 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   });
   assert.equal(memberCannotDeleteMessage.status, 403);
 
+  const restoreAdminRole = await request("/api/users/" + member.id + "/role", {
+    method: "PATCH",
+    headers: { cookie: ownerCookie, "content-type": "application/json" },
+    body: JSON.stringify({ role: "admin" })
+  });
+  assert.equal(restoreAdminRole.status, 200);
+  const adminLoginAfterRestore = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", password: "member-password-456" })
+  });
+  assert.equal(adminLoginAfterRestore.status, 200);
+  const activeAdminCookie = cookieFrom(adminLoginAfterRestore);
+
   const deleteBroadcast = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Message deletion was not broadcast")), 5000);
     socket.once("chat:deleted", (payload) => { clearTimeout(timer); resolve(payload); });
   });
   const adminDelete = await request("/api/messages/" + memberMessage.id, {
-    method: "DELETE", headers: { cookie: adminCookie }
+    method: "DELETE", headers: { cookie: activeAdminCookie }
   });
   assert.equal(adminDelete.status, 200);
   assert.equal((await deleteBroadcast).id, memberMessage.id);
@@ -504,6 +658,50 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
     method: "DELETE", headers: { cookie: ownerCookie }
   });
   assert.equal(ownerDelete.status, 200);
+
+  // A member who cannot sign in can request recovery from the public Forgot Password panel.
+  const recoveryPasswordRequest = await request("/api/account-recovery-requests", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", type: "password", newPassword: "member-password-789" })
+  });
+  assert.equal(recoveryPasswordRequest.status, 202);
+  const recoveryPending = await request("/api/account-change-requests", { headers: { cookie: ownerCookie } });
+  const recoveryPasswordItem = (await recoveryPending.json()).requests.find((item) => item.username === "member_renamed" && item.type === "password");
+  assert.ok(recoveryPasswordItem);
+  const approveRecoveryPassword = await request("/api/account-change-requests/" + recoveryPasswordItem.id, {
+    method: "PATCH", headers: { cookie: ownerCookie, "content-type": "application/json" },
+    body: JSON.stringify({ decision: "approve" })
+  });
+  assert.equal(approveRecoveryPassword.status, 200);
+  const recoveredLogin = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", password: "member-password-789" })
+  });
+  assert.equal(recoveredLogin.status, 200);
+  const recoveredCookie = cookieFrom(recoveredLogin);
+
+  const recoveryUsernameRequest = await request("/api/account-recovery-requests", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", type: "username", newUsername: "member_recovered" })
+  });
+  assert.equal(recoveryUsernameRequest.status, 202);
+  const usernameRecoveryPending = await request("/api/account-change-requests", { headers: { cookie: ownerCookie } });
+  const recoveryUsernameItem = (await usernameRecoveryPending.json()).requests.find((item) => item.username === "member_renamed" && item.type === "username" && item.proposedUsername === "member_recovered");
+  assert.ok(recoveryUsernameItem);
+  const approveRecoveryUsername = await request("/api/account-change-requests/" + recoveryUsernameItem.id, {
+    method: "PATCH", headers: { cookie: ownerCookie, "content-type": "application/json" },
+    body: JSON.stringify({ decision: "approve" })
+  });
+  assert.equal(approveRecoveryUsername.status, 200);
+  const finalRecoveredLogin = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_recovered", password: "member-password-789" })
+  });
+  assert.equal(finalRecoveredLogin.status, 200);
+  assert.equal((await finalRecoveredLogin.json()).user.username, "member_recovered");
+  assert.equal((await request("/api/2fa/status", { headers: { cookie: recoveredCookie } })).status, 404);
 
   const logout = await request("/api/logout", { method: "POST", headers: { cookie: ownerCookie } });
   assert.equal(logout.status, 200);

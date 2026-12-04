@@ -1,0 +1,98 @@
+function setAuthMode(mode) {
+  authMode = mode;
+  const registering = mode === "register";
+  $("invitationField").hidden = !registering || ownerSetupMode;
+  $("setupField").hidden = !registering || !ownerSetupMode;
+  showAuthStep("login");
+  $("authError").textContent = "";
+  $("password").setAttribute("autocomplete", registering ? "new-password" : "current-password");
+  $("loginButton").textContent = translations[language].login;
+  $("loginButton").setAttribute("aria-label", translations[language].login);
+  $("registerButton").textContent = registering ? translations[language].createAccount : translations[language].register;
+  $("registerButton").setAttribute("aria-label", registering ? translations[language].createAccount : translations[language].register);
+  if (registering) $(ownerSetupMode ? "setupToken" : "invitationCode").focus();
+}
+
+function showAuthStep() {
+  $("authForm").hidden = false;
+  $("registrationHint").hidden = false;
+  $("authError").textContent = "";
+}
+
+async function authenticate(mode) {
+  $("authError").textContent = "";
+  const username = $("username").value.trim();
+  const password = $("password").value;
+  try {
+    const payload = { username, password };
+    let endpoint = "/api/login";
+    if (mode === "register") {
+      if (ownerSetupMode) {
+        endpoint = "/api/setup";
+        payload.setupToken = $("setupToken").value;
+      } else {
+        endpoint = "/api/register";
+        payload.invitationCode = $("invitationCode").value.trim();
+      }
+    }
+    const data = await api(endpoint, { method:"POST", body:JSON.stringify(payload) });
+    if (mode === "register" && new URLSearchParams(window.location.search).has("invite")) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("invite");
+      window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
+    showChat(data.user);
+  } catch (error) {
+    $("authError").textContent = errorText(error.message);
+  }
+}
+
+async function configureRegistration() {
+  try {
+    const status = await api("/api/status");
+    ownerSetupMode = Boolean(status.needsOwnerSetup);
+    $("setupField").hidden = true;
+    $("invitationField").hidden = true;
+    $("registrationHint").textContent = translations[language][ownerSetupMode ? "setupHint" : "inviteHint"];
+    $("registerButton").disabled = ownerSetupMode && !status.ownerSetupAvailable;
+    const inviteFromLink = new URLSearchParams(window.location.search).get("invite");
+    if (inviteFromLink && !ownerSetupMode) {
+      $("invitationCode").value = inviteFromLink;
+      setAuthMode("register");
+    } else {
+      setAuthMode("login");
+    }
+    if (ownerSetupMode && !status.ownerSetupAvailable) {
+      $("authError").textContent = translations[language].ownerSetupDisabled;
+    }
+  } catch (error) {
+    $("authError").textContent = errorText(error.message);
+  }
+}
+
+$("forgotPasswordButton").addEventListener("click", () => {
+  const panel = $("forgotPasswordHelp");
+  panel.hidden = !panel.hidden;
+  $("forgotPasswordButton").setAttribute("aria-expanded", String(!panel.hidden));
+});
+
+$("authForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  authenticate(authMode);
+});
+$("loginButton").addEventListener("click", () => authenticate("login"));
+$("registerButton").addEventListener("click", () => {
+  if (authMode === "register") authenticate("register");
+  else setAuthMode("register");
+});
+$("languageButton").addEventListener("click", () => setLanguage(language === "fa" ? "en" : "fa"));
+$("logoutButton").addEventListener("click", async () => {
+  try { await api("/api/logout", { method:"POST" }); } catch {}
+  if (socket) socket.disconnect();
+  currentUser = null;
+  $("chatPanel").hidden = true;
+  $("authPanel").hidden = false;
+  showAuthStep("login");
+  $("password").value = "";
+  setAuthMode("login");
+});

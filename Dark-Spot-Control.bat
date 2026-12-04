@@ -40,6 +40,16 @@ if not exist ".env" (
   echo Private settings created. Keep .env secret and never upload it.
 )
 
+if not exist "OWNER-SETUP-KEY.txt" (
+  node -e "const f=require('fs'),s=f.readFileSync('.env','utf8'),m=s.match(/^OWNER_SETUP_TOKEN=(.+)$/m);if(!m)process.exit(1);f.writeFileSync('OWNER-SETUP-KEY.txt',m[1].trim()+'\r\n',{flag:'wx'});"
+  if errorlevel 1 (
+    echo Could not prepare the first-owner setup key.
+    pause
+    exit /b 1
+  )
+  echo First-owner key saved to OWNER-SETUP-KEY.txt. Keep it private.
+)
+
 node -e "for(const p of ['express','express-session','socket.io','bcryptjs','helmet','express-rate-limit','better-sqlite3'])require.resolve(p)" >nul 2>nul
 if errorlevel 1 (
   echo Installing missing project packages. Please wait...

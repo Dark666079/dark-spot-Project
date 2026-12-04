@@ -70,25 +70,36 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
     if (!response || !response.ok) return null;
     return response.text();
   });
-  const tokenMatch = html.match(/const key="([a-f0-9]{64})"/);
-  assert.ok(tokenMatch, "control page should contain its temporary private token");
-  const token = tokenMatch[1];
-  const headers = { "x-launcher-token": token, Origin: base };
+  assert.equal(html.includes("x-launcher-token"), false, "browser page must not receive the internal launcher token");
+  assert.equal(html.includes("OWNER_SETUP_TOKEN"), false, "setup secret must never be embedded in the page");
 
   const initialStatus = await fetch(base + "/control/status");
-  assert.equal(initialStatus.status, 200);
-  assert.equal((await initialStatus.json()).running, false);
-
+  assert.equal(initialStatus.status, 401);
   const denied = await fetch(base + "/control/start", { method: "POST", headers: { Origin: base } });
-  assert.equal(denied.status, 403);
+  assert.equal(denied.status, 401);
 
-  const badOrigin = await fetch(base + "/control/start", {
+  const badOrigin = await fetch(base + "/control/login", {
     method: "POST",
-    headers: { ...headers, Origin: "http://example.invalid" }
+    headers: { Origin: "http://example.invalid", "content-type": "application/json" },
+    body: JSON.stringify({ setupToken: "launcher-test-owner-setup-token-long-enough-123456" })
   });
   assert.equal(badOrigin.status, 403);
 
-  const startResponse = await fetch(base + "/control/start", { method: "POST", headers });
+  const loginResponse = await fetch(base + "/control/login", {
+    method: "POST",
+    headers: { Origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ setupToken: "launcher-test-owner-setup-token-long-enough-123456" })
+  });
+  assert.equal(loginResponse.status, 200, output);
+  const cookie = (loginResponse.headers.get("set-cookie") || "").split(";")[0];
+  assert.match(cookie, /^darkspot_control=/);
+  const headers = { Origin: base, Cookie: cookie, "content-type": "application/json" };
+
+  const authenticatedStatus = await fetch(base + "/control/status", { headers });
+  assert.equal(authenticatedStatus.status, 200);
+  assert.equal((await authenticatedStatus.json()).running, false);
+
+  const startResponse = await fetch(base + "/control/start", { method: "POST", headers, body: "{}" });
   assert.equal(startResponse.status, 200, output);
   assert.equal((await startResponse.json()).started, true);
 
@@ -99,17 +110,70 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   });
   assert.equal(appStatus.name, "Dark-Spot");
 
-  const runningStatus = await fetch(base + "/control/status");
+  const ownerSetup = await fetch(appBase + "/api/setup", {
+    method: "POST",
+    headers: { Origin: appBase, "content-type": "application/json" },
+    body: JSON.stringify({
+      setupToken: "launcher-test-owner-setup-token-long-enough-123456",
+      username: "control_owner",
+      password: "control_owner-password-123"
+    })
+  });
+  assert.equal(ownerSetup.status, 201, output);
+
+  const bootstrapOwnerLogin = await fetch(base + "/control/login", {
+    method: "POST",
+    headers: { Origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123" })
+  });
+  assert.equal(bootstrapOwnerLogin.status, 200, "Owner must be able to enter the local controller with username and password");
+  const launcherLoginData = await bootstrapOwnerLogin.json();
+  assert.equal(launcherLoginData.ok, true);
+  assert.equal(Object.hasOwn(launcherLoginData, "twoFactorSetupRequired"), false, "launcher login must not require or expose a 2FA enrollment step");
+
+  const runningStatus = await fetch(base + "/control/status", { headers });
   assert.equal((await runningStatus.json()).running, true);
 
-  const stopResponse = await fetch(base + "/control/stop", { method: "POST", headers });
+  const heartbeat = await fetch(base + "/control/heartbeat", { method: "POST", headers, body: "{}" });
+  assert.equal(heartbeat.status, 200);
+
+  const stopResponse = await fetch(base + "/control/stop", { method: "POST", headers, body: "{}" });
   assert.equal(stopResponse.status, 200);
   assert.equal((await stopResponse.json()).stopped, true);
 
   await waitFor(async () => {
-    const response = await fetch(base + "/control/status");
+    const response = await fetch(base + "/control/status", { headers });
     return !(await response.json()).running;
   });
 
+  const logout = await fetch(base + "/control/logout", { method: "POST", headers, body: "{}" });
+  assert.equal(logout.status, 200);
+  const afterLogout = await fetch(base + "/control/status", { headers });
+  assert.equal(afterLogout.status, 401);
+
+  const setupKeyRejected = await fetch(base + "/control/login", {
+    method: "POST",
+    headers: { Origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ setupToken: "launcher-test-owner-setup-token-long-enough-123456" })
+  });
+  assert.equal(setupKeyRejected.status, 401, "first-owner setup key must stop working after Owner creation");
+
+  const ownerLogin = await fetch(base + "/control/login", {
+    method: "POST",
+    headers: { Origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123" })
+  });
+  assert.equal(ownerLogin.status, 200, "Launcher login must work with Owner username and password only");
+  const ownerCookie = (ownerLogin.headers.get("set-cookie") || "").split(";")[0];
+  const ownerHeaders = { Origin: base, Cookie: ownerCookie, "content-type": "application/json" };
+  const ownerStatus = await fetch(base + "/control/status", { headers: ownerHeaders });
+  assert.equal(ownerStatus.status, 200);
+
+  const secondStart = await fetch(base + "/control/start", { method: "POST", headers: ownerHeaders, body: "{}" });
+  assert.equal(secondStart.status, 200, output);
+  const secondStop = await fetch(base + "/control/stop", { method: "POST", headers: ownerHeaders, body: "{}" });
+  assert.equal(secondStop.status, 200);
+  const ownerLogout = await fetch(base + "/control/logout", { method: "POST", headers: ownerHeaders, body: "{}" });
+  assert.equal(ownerLogout.status, 200);
   await assert.rejects(() => fetch(appBase + "/api/status"));
 });
