@@ -143,7 +143,7 @@ function startTunnel() {
     const finish=(value)=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve(value);};
     let proc;
     try {
-      proc=spawn(resolveCloudflared(),["tunnel","--no-autoupdate","--url","http://127.0.0.1:3000"],{cwd:ROOT,env:process.env,stdio:["ignore","pipe","pipe"],windowsHide:true});
+      proc=spawn(resolveCloudflared(),["tunnel","--no-autoupdate","--url","http://127.0.0.1:" + (process.env.PORT || "3000")],{cwd:ROOT,env:process.env,stdio:["ignore","pipe","pipe"],windowsHide:true});
     } catch(error) {
       tunnelLastError="اجرای Cloudflare ممکن نشد: "+error.message;
       finish({ok:false,started:false,message:tunnelLastError});return;
