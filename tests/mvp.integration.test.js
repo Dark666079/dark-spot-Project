@@ -54,6 +54,7 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
       DB_PATH: path.join(tempDir, "test.sqlite"),
       SESSION_SECRET: "test-only-session-secret-with-enough-length",
       OWNER_SETUP_TOKEN: "test-owner-setup-token-very-long",
+      REQUIRE_TWO_FACTOR: "false",
       NODE_ENV: "test"
     },
     stdio: ["ignore", "pipe", "pipe"]
