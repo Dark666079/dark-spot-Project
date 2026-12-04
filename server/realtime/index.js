@@ -17,7 +17,8 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
     socket.join("main-room");
     if (user.role === "owner") socket.join("owner-room");
     socket.join("user-" + user.id);
-    calls.attach(socket);\n    io.to("main-room").emit("members:presence");
+    calls.attach(socket);
+    io.to("main-room").emit("members:presence");
 
     let windowStartedAt = Date.now();
     let messageCount = 0;
@@ -51,6 +52,7 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
       ).get(result.lastInsertRowid);
       io.to("main-room").emit("chat:message", message);
     });
+    socket.on("disconnect", () => io.to("main-room").emit("members:presence"));
   });
 }
 
