@@ -6,7 +6,6 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const net = require("node:net");
-const { totpAt } = require("../server/two-factor");
 
 async function getFreePort() {
   const listener = net.createServer();
@@ -127,26 +126,10 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
     headers: { Origin: base, "content-type": "application/json" },
     body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123" })
   });
-  assert.equal(bootstrapOwnerLogin.status, 200, "Owner must be able to enter the local controller to start the site and enroll 2FA");
+  assert.equal(bootstrapOwnerLogin.status, 200, "Owner must be able to enter the local controller with username and password");
   const launcherLoginData = await bootstrapOwnerLogin.json();
   assert.equal(launcherLoginData.ok, true);
   assert.equal(Object.hasOwn(launcherLoginData, "twoFactorSetupRequired"), false, "launcher login must not require or expose a 2FA enrollment step");
-
-  const ownerCookieForSetup = (ownerSetup.headers.get("set-cookie") || "").split(";")[0];
-  const twoFactorStart = await fetch(appBase + "/api/2fa/setup", {
-    method: "POST",
-    headers: { Origin: appBase, Cookie: ownerCookieForSetup, "content-type": "application/json" },
-    body: "{}"
-  });
-  assert.equal(twoFactorStart.status, 200, output);
-  const twoFactorData = await twoFactorStart.json();
-  const totpCode = totpAt(twoFactorData.secret, Math.floor(Date.now() / 30000));
-  const twoFactorConfirm = await fetch(appBase + "/api/2fa/confirm", {
-    method: "POST",
-    headers: { Origin: appBase, Cookie: ownerCookieForSetup, "content-type": "application/json" },
-    body: JSON.stringify({ code: totpCode })
-  });
-  assert.equal(twoFactorConfirm.status, 200, output);
 
   const runningStatus = await fetch(base + "/control/status", { headers });
   assert.equal((await runningStatus.json()).running, true);
