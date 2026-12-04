@@ -494,7 +494,7 @@ app.get("/api/members", requireAuth, (_req, res) => {
 
 app.get("/api/messages", requireAuth, (_req, res) => {
   const messages = db.prepare(
-    "SELECT id, user_id AS userId, username, body, created_at AS createdAt, edited_at AS editedAt FROM messages ORDER BY id DESC LIMIT 100"
+    "SELECT id, user_id AS userId, username, body, created_at AS createdAt, edited_at AS editedAt, media_file AS mediaFile, media_name AS mediaName, media_mime AS mediaMime, media_size AS mediaSize FROM messages ORDER BY id DESC LIMIT 100"
   ).all().reverse();
   res.json({ messages });
 });
@@ -520,10 +520,65 @@ app.delete("/api/messages/:id", requireAuth, (req, res) => {
   if (!actor || !["owner", "admin"].includes(actor.role)) return res.status(403).json({ error: "ADMIN_REQUIRED" });
   const messageId = Number(req.params.id);
   if (!Number.isSafeInteger(messageId) || messageId < 1) return res.status(400).json({ error: "MESSAGE_NOT_FOUND" });
+  const storedMedia = db.prepare("SELECT media_file AS mediaFile FROM messages WHERE id = ?").get(messageId);
   const result = db.prepare("DELETE FROM messages WHERE id = ?").run(messageId);
+  if (storedMedia?.mediaFile) fs.promises.unlink(path.join(MESSAGE_MEDIA_DIR, storedMedia.mediaFile)).catch(() => {});
   if (!result.changes) return res.status(404).json({ error: "MESSAGE_NOT_FOUND" });
   io.to("main-room").emit("chat:deleted", { id: messageId });
   res.json({ ok: true, id: messageId });
+});
+
+const MEDIA_TYPES = {
+  "image/jpeg": { ext: ".jpg", signatures: [data => data.length >= 3 && data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))] },
+  "image/png": { ext: ".png", signatures: [data => data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))] },
+  "image/webp": { ext: ".webp", signatures: [data => data.length >= 12 && data.subarray(0, 4).toString() === "RIFF" && data.subarray(8, 12).toString() === "WEBP"] },
+  "image/gif": { ext: ".gif", signatures: [data => ["GIF87a", "GIF89a"].includes(data.subarray(0, 6).toString())] },
+  "video/mp4": { ext: ".mp4", signatures: [data => data.length >= 12 && data.subarray(4, 8).toString() === "ftyp"] },
+  "video/webm": { ext: ".webm", signatures: [data => data.length >= 4 && data.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))] },
+  "audio/ogg": { ext: ".ogg", signatures: [data => data.subarray(0, 4).toString() === "OggS"] },
+  "audio/wav": { ext: ".wav", signatures: [data => data.length >= 12 && data.subarray(0, 4).toString() === "RIFF" && data.subarray(8, 12).toString() === "WAVE"] },
+  "audio/mpeg": { ext: ".mp3", signatures: [data => data.length >= 3 && (data.subarray(0, 3).toString() === "ID3" || (data[0] === 0xff && (data[1] & 0xe0) === 0xe0))] },
+  "audio/mp4": { ext: ".m4a", signatures: [data => data.length >= 12 && data.subarray(4, 8).toString() === "ftyp"] }
+};
+
+app.post("/api/messages/media", requireAuth, express.raw({ type: () => true, limit: "12mb" }), (req, res) => {
+  if (!Buffer.isBuffer(req.body) || req.body.length < 12) return res.status(400).json({ error: "MEDIA_INVALID" });
+  const mime = String(req.get("content-type") || "").split(";")[0].toLowerCase();
+  const definition = MEDIA_TYPES[mime];
+  if (!definition || !definition.signatures.some(check => check(req.body))) return res.status(415).json({ error: "MEDIA_TYPE_NOT_ALLOWED" });
+  const filename = crypto.randomUUID() + definition.ext;
+  const rawName = String(req.get("x-media-name") || "media" + definition.ext);
+  let mediaName;
+  try { mediaName = decodeURIComponent(rawName).replace(/[\\/\\\\\\u0000-\\u001f]/g, "_").slice(0, 120) || "media" + definition.ext; }
+  catch { mediaName = "media" + definition.ext; }
+  try {
+    fs.writeFileSync(path.join(MESSAGE_MEDIA_DIR, filename), req.body, { flag: "wx", mode: 0o600 });
+    const currentUser = db.prepare("SELECT username, auth_version, suspended_at FROM users WHERE id = ?").get(req.session.user.id);
+    if (!currentUser || currentUser.auth_version !== req.session.user.authVersion || currentUser.suspended_at) {
+      fs.unlinkSync(path.join(MESSAGE_MEDIA_DIR, filename));
+      return res.status(401).json({ error: "AUTH_REQUIRED" });
+    }
+    const result = db.prepare("INSERT INTO messages (user_id, username, body, media_file, media_name, media_mime, media_size) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(req.session.user.id, currentUser.username, "", filename, mediaName, mime, req.body.length);
+    const message = db.prepare("SELECT id, user_id AS userId, username, body, created_at AS createdAt, edited_at AS editedAt, media_file AS mediaFile, media_name AS mediaName, media_mime AS mediaMime, media_size AS mediaSize FROM messages WHERE id = ?").get(result.lastInsertRowid);
+    message.mediaUrl = "/media/messages/" + filename;
+    io.to("main-room").emit("chat:message", message);
+    res.status(201).json({ message });
+  } catch (error) {
+    fs.promises.unlink(path.join(MESSAGE_MEDIA_DIR, filename)).catch(() => {});
+    console.error(error);
+    res.status(500).json({ error: "MEDIA_SAVE_FAILED" });
+  }
+});
+
+app.get("/media/messages/:filename", requireAuth, (req, res) => {
+  const filename = String(req.params.filename || "");
+  if (!/^[0-9a-f-]{36}\\.(jpg|png|webp|gif|mp4|webm|ogg|wav|mp3|m4a)$/.test(filename)) return res.sendStatus(404);
+  const media = db.prepare("SELECT media_mime AS mime FROM messages WHERE media_file = ?").get(filename);
+  if (!media) return res.sendStatus(404);
+  res.set({ "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox" });
+  res.type(media.mime);
+  res.sendFile(path.join(MESSAGE_MEDIA_DIR, filename), error => { if (error && !res.headersSent) res.sendStatus(404); });
 });
 
 app.get("/api/users", requireAuth, requireAdmin, (req, res) => {
