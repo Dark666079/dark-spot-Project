@@ -264,6 +264,50 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   const renamedMe = await request("/api/me", { headers: { cookie: refreshedMemberCookie } });
   assert.equal((await renamedMe.json()).user.username, "member_renamed");
 
+  // A member who cannot sign in can request recovery from the public Forgot Password panel.
+  const recoveryPasswordRequest = await request("/api/account-recovery-requests", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", type: "password", newPassword: "member-password-789" })
+  });
+  assert.equal(recoveryPasswordRequest.status, 202);
+  const recoveryPending = await request("/api/account-change-requests", { headers: { cookie: ownerCookie } });
+  const recoveryPasswordItem = (await recoveryPending.json()).requests.find((item) => item.username === "member_renamed" && item.type === "password");
+  assert.ok(recoveryPasswordItem);
+  const approveRecoveryPassword = await request("/api/account-change-requests/" + recoveryPasswordItem.id, {
+    method: "PATCH", headers: { cookie: ownerCookie, "content-type": "application/json" },
+    body: JSON.stringify({ decision: "approve" })
+  });
+  assert.equal(approveRecoveryPassword.status, 200);
+  const recoveredLogin = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", password: "member-password-789" })
+  });
+  assert.equal(recoveredLogin.status, 200);
+  const recoveredCookie = cookieFrom(recoveredLogin);
+
+  const recoveryUsernameRequest = await request("/api/account-recovery-requests", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", type: "username", newUsername: "member_recovered" })
+  });
+  assert.equal(recoveryUsernameRequest.status, 202);
+  const usernameRecoveryPending = await request("/api/account-change-requests", { headers: { cookie: ownerCookie } });
+  const recoveryUsernameItem = (await usernameRecoveryPending.json()).requests.find((item) => item.username === "member_renamed" && item.type === "username" && item.proposedUsername === "member_recovered");
+  assert.ok(recoveryUsernameItem);
+  const approveRecoveryUsername = await request("/api/account-change-requests/" + recoveryUsernameItem.id, {
+    method: "PATCH", headers: { cookie: ownerCookie, "content-type": "application/json" },
+    body: JSON.stringify({ decision: "approve" })
+  });
+  assert.equal(approveRecoveryUsername.status, 200);
+  const finalRecoveredLogin = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_recovered", password: "member-password-789" })
+  });
+  assert.equal(finalRecoveredLogin.status, 200);
+  assert.equal((await finalRecoveredLogin.json()).user.username, "member_recovered");
+  assert.equal((await request("/api/2fa/status", { headers: { cookie: recoveredCookie } })).status, 404);
+
   const revocableInvitation = await createInvitation();
   const revokeResponse = await request("/api/invitations/" + revocableInvitation.id, {
     method: "DELETE", headers: { cookie: ownerCookie }
