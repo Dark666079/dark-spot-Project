@@ -96,13 +96,17 @@ body:has(#authPanel:not([hidden])) #loginButton {
 }
 
 body:has(#authPanel:not([hidden])) .auth-utility {
-  display: contents;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
 }
 
 /* Invisible hit area aligned with the "Forgot Password?" label in the original artwork. */
 body:has(#authPanel:not([hidden])) #forgotPasswordButton {
   position: absolute;
   z-index: 6;
+  pointer-events: auto;
   left: 55.1%;
   top: 75.4%;
   width: 9.6%;
