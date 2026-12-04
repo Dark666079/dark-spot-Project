@@ -110,19 +110,25 @@ body:has(#authPanel:not([hidden])) #loginButton {
 body:has(#authPanel:not([hidden])) .auth-utility {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: 30;
   pointer-events: none;
+  isolation: isolate;
 }
 
-/* Invisible hit area aligned with the "Forgot Password?" label in the original artwork. */
+/* Keep the recovery hit target above every login control and artwork layer. */
 body:has(#authPanel:not([hidden])) #forgotPasswordButton {
+  display: block;
   position: absolute;
-  z-index: 10000;
+  z-index: 31;
   pointer-events: auto;
-  left: 55.2%;
-  top: 76.4%;
-  width: 10.5%;
-  height: 4.5%;
+  touch-action: manipulation;
+  left: 54.5%;
+  top: 75.5%;
+  width: 13%;
+  height: 6.5%;
+  min-width: 44px;
+  min-height: 32px;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 4px;
