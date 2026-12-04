@@ -65,6 +65,18 @@ The main server listens on the configured host (by default `0.0.0.0`) so it can 
 
 WebRTC currently uses a public STUN server only. Some network/NAT combinations require a TURN relay, so calls may not connect on every network. Camera and microphone access require HTTPS or localhost.
 
+## Security controls currently implemented
+
+- HTTP security headers with a restrictive Content Security Policy.
+- Same-origin checks for browser state-changing API requests.
+- Separate rate limits for sign-in failures, initial Owner setup, registrations, and account-change requests.
+- Session cookies are HTTP-only and SameSite; production cookies are Secure.
+- Role changes invalidate existing sessions so a demoted account cannot keep its previous privileges.
+- Passwords are hashed with bcrypt before storage; invitation codes are stored as SHA-256 hashes.
+- Owner-only routes verify the current role through authenticated server middleware.
+
+These are baseline safeguards, not a claim that the system has undergone a professional security audit. Two-factor authentication, a production TURN relay, and a complete public-deployment review are not implemented yet.
+
 ## Development checks
 
 ```bash
