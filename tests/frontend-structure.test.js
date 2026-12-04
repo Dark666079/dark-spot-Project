@@ -43,8 +43,8 @@ test("styles are separated by responsibility and loaded in order", () => {
   assert.ok(!read("client/css/base.css").includes("IMG_20261125_032835_749.jpg"));
   const authCss = read("client/css/auth.css");
   assert.ok(authCss.includes('url("/IMG_20261125_032835_749.jpg")'));
-  assert.match(authCss, /aspect-ratio:\s*3\s*\/\s*2/);
-  assert.match(authCss, /#forgotPasswordButton\s*\{[^}]*position:\s*absolute;[^}]*top:\s*65\.2%/s);
+  assert.match(authCss, /aspect-ratio:\s*16\s*\/\s*9/);
+  assert.match(authCss, /#forgotPasswordButton\s*\{[^}]*position:\s*absolute;[^}]*top:\s*75\.5%/s);
 });
 
 test("sign-in and account creation are distinct states", () => {
