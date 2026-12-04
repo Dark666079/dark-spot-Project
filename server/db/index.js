@@ -18,6 +18,8 @@ db.exec(`
     role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','admin','member')),
     auth_version INTEGER NOT NULL DEFAULT 0,
     suspended_at TEXT,
+    avatar_preset TEXT NOT NULL DEFAULT 'shadow',
+    avatar_file TEXT,
     totp_secret_enc TEXT,
     totp_pending_secret_enc TEXT,
     totp_enabled INTEGER NOT NULL DEFAULT 0,
@@ -77,6 +79,8 @@ if (!userColumns.some((column) => column.name === "auth_version")) {
 if (!userColumns.some((column) => column.name === "suspended_at")) {
   db.exec("ALTER TABLE users ADD COLUMN suspended_at TEXT");
 }
+if (!userColumns.some((column) => column.name === "avatar_preset")) db.exec("ALTER TABLE users ADD COLUMN avatar_preset TEXT NOT NULL DEFAULT 'shadow'");
+if (!userColumns.some((column) => column.name === "avatar_file")) db.exec("ALTER TABLE users ADD COLUMN avatar_file TEXT");
 if (!userColumns.some((column) => column.name === "totp_secret_enc")) db.exec("ALTER TABLE users ADD COLUMN totp_secret_enc TEXT");
 if (!userColumns.some((column) => column.name === "totp_pending_secret_enc")) db.exec("ALTER TABLE users ADD COLUMN totp_pending_secret_enc TEXT");
 if (!userColumns.some((column) => column.name === "totp_enabled")) db.exec("ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0");
