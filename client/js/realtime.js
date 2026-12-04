@@ -1,7 +1,7 @@
 function connectSocket() {
   if (socket) socket.disconnect();
   socket = io();
-  socket.on("chat:message", addMessage);
+  socket.on("chat:message", addMessage);\n  socket.on("members:presence", loadMembers);
   socket.on("chat:updated", updateMessage);
   socket.on("chat:deleted", ({ id }) => deleteMessage(id));
   socket.on("call:joined", handleCallJoined);
@@ -17,7 +17,7 @@ function connectSocket() {
     if (!tile) return;
     tile.audioBlockedByHost = state.audioBlockedByHost === true;
     tile.videoBlockedByHost = state.videoBlockedByHost === true;
-    tile.label.textContent = tile.username + (state.audioEnabled ? " · 🎙" : " · 🔇") + (state.videoEnabled ? " · 📷" : " · ▫");
+    tile.label.textContent = tile.username + (state.audioEnabled ? " · 🎙" : " · 🔇") + (state.videoEnabled ? " · 📷" : " · ▫");\n    if (!state.videoEnabled) tile.placeholder.hidden = false;
     renderHostControls(tile, state.userId);
   });
   socket.on("call:moderation", async ({ kind, blocked }) => {
