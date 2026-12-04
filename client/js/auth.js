@@ -36,6 +36,11 @@ async function authenticate(mode) {
       }
     }
     const data = await api(endpoint, { method:"POST", body:JSON.stringify(payload) });
+    if (mode === "register" && new URLSearchParams(window.location.search).has("invite")) {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("invite");
+      window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    }
     showChat(data.user);
   } catch (error) {
     $("authError").textContent = errorText(error.message);
@@ -50,7 +55,13 @@ async function configureRegistration() {
     $("invitationField").hidden = true;
     $("registrationHint").textContent = translations[language][ownerSetupMode ? "setupHint" : "inviteHint"];
     $("registerButton").disabled = ownerSetupMode && !status.ownerSetupAvailable;
-    setAuthMode("login");
+    const inviteFromLink = new URLSearchParams(window.location.search).get("invite");
+    if (inviteFromLink && !ownerSetupMode) {
+      $("invitationCode").value = inviteFromLink;
+      setAuthMode("register");
+    } else {
+      setAuthMode("login");
+    }
     if (ownerSetupMode && !status.ownerSetupAvailable) {
       $("authError").textContent = translations[language].ownerSetupDisabled;
     }
