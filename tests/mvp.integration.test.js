@@ -320,14 +320,14 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(revokedUse.status, 403);
 
   const memberCannotCreateInvitation = await request("/api/invitations", {
-    method: "POST", headers: { cookie: refreshedMemberCookie, "content-type": "application/json" }, body: JSON.stringify({})
+    method: "POST", headers: { cookie: recoveredCookie, "content-type": "application/json" }, body: JSON.stringify({})
   });
   assert.equal(memberCannotCreateInvitation.status, 403);
 
 
   const forbiddenPromotion = await request("/api/users/" + member.id + "/role", {
     method: "PATCH",
-    headers: { cookie: refreshedMemberCookie, "content-type": "application/json" },
+    headers: { cookie: recoveredCookie, "content-type": "application/json" },
     body: JSON.stringify({ role: "admin" })
   });
   assert.equal(forbiddenPromotion.status, 403);
@@ -338,7 +338,7 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
     body: JSON.stringify({ role: "admin" })
   });
   assert.equal(promotion.status, 200);
-  const oldMemberSession = await request("/api/me", { headers: { cookie: refreshedMemberCookie } });
+  const oldMemberSession = await request("/api/me", { headers: { cookie: recoveredCookie } });
   assert.equal(oldMemberSession.status, 401, "role changes must invalidate existing sessions");
 
   const adminLogin = await request("/api/login", {
