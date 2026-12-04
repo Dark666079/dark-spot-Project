@@ -253,7 +253,8 @@ function stopTunnel() {
   }).finally(()=>{tunnelStopPromise=null;});
   return tunnelStopPromise;
 }
-\nfunction send(res, code, value) {
+
+function send(res, code, value) {
   res.writeHead(code, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
