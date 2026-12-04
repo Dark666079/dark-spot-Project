@@ -24,7 +24,6 @@ function createCallSignaling({ io, db, maxParticipants }) {
     if (participant?.socketId === socket.id) {
       participants.delete(userId);
       socket.leave("call-room");
-      io.to("call-room").emit("call:participant-left", { userId });
       io.to("main-room").emit("call:participant-left", { userId });
       io.to("call-room").emit("call:participants", { participants: snapshot() });
     }
@@ -62,7 +61,6 @@ function createCallSignaling({ io, db, maxParticipants }) {
       socket.data.callUserId = current.id;
       socket.join("call-room");
       socket.emit("call:joined", { participants: snapshot(), selfUserId: current.id });
-      socket.to("call-room").emit("call:participant-joined", { participant: publicParticipant(participant) });
       io.to("main-room").emit("call:participant-joined", { participant: publicParticipant(participant) });
     });
 
@@ -75,7 +73,6 @@ function createCallSignaling({ io, db, maxParticipants }) {
       participant.audioEnabled = !participant.audioBlockedByHost && state.audioEnabled === true;
       participant.videoEnabled = !participant.videoBlockedByHost && state.videoEnabled === true;
       const mediaState = { userId, audioEnabled: participant.audioEnabled, videoEnabled: participant.videoEnabled, audioBlockedByHost: participant.audioBlockedByHost, videoBlockedByHost: participant.videoBlockedByHost };
-      io.to("call-room").emit("call:media-state", mediaState);
       io.to("main-room").emit("call:media-state", mediaState);
     });
 
@@ -104,7 +101,6 @@ function createCallSignaling({ io, db, maxParticipants }) {
         audioBlockedByHost: target.audioBlockedByHost,
         videoBlockedByHost: target.videoBlockedByHost
       };
-      io.to("call-room").emit("call:media-state", mediaState);
       io.to("main-room").emit("call:media-state", mediaState);
     });
 
