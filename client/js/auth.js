@@ -5,8 +5,11 @@ function setAuthMode(mode) {
   $("setupField").hidden = !registering || !ownerSetupMode;
   showAuthStep("login");
   $("authError").textContent = "";
-  $("loginButton").setAttribute("aria-label", registering ? "بازگشت به ورود" : "ورود");
-  $("registerButton").setAttribute("aria-label", registering ? "ساخت حساب" : "نمایش فرم ساخت حساب");
+  $("password").setAttribute("autocomplete", registering ? "new-password" : "current-password");
+  $("loginButton").textContent = translations[language].login;
+  $("loginButton").setAttribute("aria-label", translations[language].login);
+  $("registerButton").textContent = registering ? translations[language].createAccount : translations[language].register;
+  $("registerButton").setAttribute("aria-label", registering ? translations[language].createAccount : translations[language].register);
   if (registering) $(ownerSetupMode ? "setupToken" : "invitationCode").focus();
 }
 
@@ -122,10 +125,7 @@ $("authForm").addEventListener("submit", (event) => {
   event.preventDefault();
   authenticate(authMode);
 });
-$("loginButton").addEventListener("click", () => {
-  if (authMode === "register") setAuthMode("login");
-  else authenticate("login");
-});
+$("loginButton").addEventListener("click", () => authenticate("login"));
 $("registerButton").addEventListener("click", () => {
   if (authMode === "register") authenticate("register");
   else setAuthMode("register");
