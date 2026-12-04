@@ -233,7 +233,7 @@ function startTunnel() {
       tunnelUrl=null;
       if(!settled)finish({ok:false,message:"تونل عمومی شروع نشد. "+tunnelOutput.trim().slice(-900)});
     });
-    timer=setTimeout(()=>finish({ok:false,message:"تونل در زمان مقرر آماده نشد. "+tunnelOutput.trim().slice(-900)}),30000);
+    timer=setTimeout(()=>{if(tunnel===proc){proc.kill("SIGTERM");tunnel=null;}tunnelUrl=null;finish({ok:false,message:"تونل در زمان مقرر آماده نشد. "+tunnelOutput.trim().slice(-900)});},30000);
     timer.unref();
   }).finally(()=>{tunnelStartPromise=null;});
   return tunnelStartPromise;
@@ -321,7 +321,8 @@ const server = http.createServer((req, res) => {
     if(!authorized(req))return send(res,403,{error:"INVALID_CONTROL_TOKEN"});
     stopServer().then(result=>send(res,200,result)).catch(error=>send(res,500,{error:"STOP_FAILED",message:error.message}));return;
   }
-  if(req.method==="GET"&&req.url==="/control/status"){if(!requireBrowserSession(req,res))return;return send(res,200,status());}\n  if(req.method==="POST"&&req.url==="/control/public-link"){if(!requireBrowserSession(req,res))return;let body="";req.on("data",chunk=>{body+=chunk;if(body.length>2048)req.destroy();});req.on("end",async()=>{try{const input=JSON.parse(body||"{}");if(typeof input.enabled!=="boolean")return send(res,400,{error:"INVALID_REQUEST"});const result=input.enabled?await startTunnel():await stopTunnel();return send(res,result.ok?200:503,result);}catch(error){return send(res,500,{error:"TUNNEL_CONTROL_FAILED",message:error.message});}});return;}
+  if(req.method==="GET"&&req.url==="/control/status"){if(!requireBrowserSession(req,res))return;return send(res,200,status());}
+  if(req.method==="POST"&&req.url==="/control/public-link"){if(!requireBrowserSession(req,res))return;let body="";req.on("data",chunk=>{body+=chunk;if(body.length>2048)req.destroy();});req.on("end",async()=>{try{const input=JSON.parse(body||"{}");if(typeof input.enabled!=="boolean")return send(res,400,{error:"INVALID_REQUEST"});const result=input.enabled?await startTunnel():await stopTunnel();return send(res,result.ok?200:503,result);}catch(error){return send(res,500,{error:"TUNNEL_CONTROL_FAILED",message:error.message});}});return;}
   if(req.method==="POST"&&req.url==="/control/heartbeat"){const current=requireBrowserSession(req,res);if(!current)return;current.session.lastSeen=Date.now();return send(res,200,{ok:true});}
   if(req.method==="POST"&&req.url==="/control/logout"){
     const current=requireBrowserSession(req,res);if(!current)return;browserSessions.delete(current.key);clearSessionCookie(res);
