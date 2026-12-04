@@ -63,6 +63,8 @@ async function authenticate(mode) {
   }
 }
 
+$("twoFactorBackButton").addEventListener("click", () => { showAuthStep("login"); $("twoFactorLoginCode").value = ""; });
+
 $("twoFactorChallengeForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
