@@ -35,3 +35,19 @@ body[dir="ltr"] .chat-panel>.members-sidebar{direction:ltr}
 .member-media-icon svg{width:15px;height:15px}
 .member-online{margin-inline-start:5px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.profile-current{display:flex;align-items:center;gap:12px;margin:12px 0 16px}
+.profile-avatar,.member-avatar{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background-position:center;background-size:cover;border:1px solid #6c2635;color:#fff;font-size:20px;font-weight:800}
+.profile-avatar img,.member-avatar img{width:100%;height:100%;object-fit:cover}
+.avatar-presets{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
+.avatar-preset{width:48px;height:48px;border-radius:50%;padding:0;border:2px solid #4b3b42;color:#fff;font-size:20px;display:grid;place-items:center}
+.avatar-preset.selected{outline:2px solid #e52c48;outline-offset:3px}
+.preset-shadow{background:radial-gradient(circle at 35% 25%,#ed4359,#480b17 65%,#08070a)}
+.preset-nova{background:radial-gradient(circle at 55% 40%,#9d5bff,#21124c 60%,#08070a)}
+.preset-raven{background:linear-gradient(145deg,#62646b,#17171d 55%,#050506)}
+.preset-phoenix{background:radial-gradient(circle at 50% 70%,#ffb23f,#a32b12 48%,#24070a)}
+.preset-zero{background:radial-gradient(circle,#62616c,#17171d 65%,#050506)}
+.preset-crimson{background:radial-gradient(circle at 50% 40%,#ff5369,#6b061b 60%,#09070a)}
+.member-avatar{font-size:17px}
+.member-avatar.has-image{background:#151015}
+.member-avatar.has-image img{display:block}
