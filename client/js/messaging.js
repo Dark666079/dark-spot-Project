@@ -38,6 +38,31 @@ function renderChatOutboxStatus() {
   status.textContent = chatOutbox.length
     ? translations[language].queuedMessages.replace("{count}", String(chatOutbox.length))
     : "";
+  renderPendingChatMessages();
+}
+
+function removePendingChatMessage(clientMessageId) {
+  $("messages")?.querySelectorAll(".pending-message").forEach(node => {
+    if (node.dataset.outboxId === clientMessageId) node.remove();
+  });
+}
+
+function renderPendingChatMessages() {
+  const root = $("messages");
+  if (!root || !currentUser) return;
+  root.querySelectorAll(".pending-message").forEach(node => node.remove());
+  chatOutbox.forEach(item => {
+    const node = document.createElement("article");
+    node.className = "message mine pending-message";
+    node.dataset.outboxId = item.clientMessageId;
+    const body = document.createElement("p");
+    body.textContent = item.body;
+    const state = document.createElement("small");
+    state.className = "message-delivery-status";
+    state.textContent = translations[language].messagePending;
+    node.append(body, state);
+    root.append(node);
+  });
 }
 
 function persistChatOutbox() {
@@ -109,6 +134,7 @@ async function flushChatOutbox() {
       }
       chatOutbox.shift();
       persistChatOutbox();
+      removePendingChatMessage(item.clientMessageId);
       renderChatOutboxStatus();
     }
   } finally {
