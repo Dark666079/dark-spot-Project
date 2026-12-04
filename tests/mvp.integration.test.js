@@ -535,15 +535,29 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
       resolve(message);
     });
   });
-  socket.emit("chat:send", "dark-spot integration test message");
+  const clientMessageId = "11111111-1111-4111-8111-111111111111";
+  const firstMessageAck = new Promise(resolve => {
+    socket.emit("chat:send", { clientMessageId, body: "dark-spot integration test message" }, resolve);
+  });
   const received = await incomingMessage;
+  const firstAck = await firstMessageAck;
   assert.equal(received.body, "dark-spot integration test message");
   assert.equal(received.username, "owner_test");
+  assert.equal(firstAck.ok, true);
+  assert.equal(firstAck.duplicate, false);
+  assert.equal(firstAck.message.id, received.id);
+
+  const duplicateAck = await new Promise(resolve => {
+    socket.emit("chat:send", { clientMessageId, body: "dark-spot integration test message" }, resolve);
+  });
+  assert.equal(duplicateAck.ok, true);
+  assert.equal(duplicateAck.duplicate, true);
+  assert.equal(duplicateAck.message.id, received.id);
 
   const messagesResponse = await request("/api/messages", { headers: { cookie: ownerCookie } });
   assert.equal(messagesResponse.status, 200);
   const messages = (await messagesResponse.json()).messages;
-  assert.ok(messages.some((message) => message.body === "dark-spot integration test message"));
+  assert.equal(messages.filter((message) => message.body === "dark-spot integration test message").length, 1, "retrying a client message ID must not create duplicates");
 
   const mediaReceived = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Uploaded media was not broadcast to chat members")), 5000);
