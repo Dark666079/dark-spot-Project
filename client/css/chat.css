@@ -22,3 +22,16 @@ body[dir="ltr"] .chat-panel>.app-sidebar,
 body[dir="ltr"] .chat-panel>.conversation-rail,
 body[dir="ltr"] .chat-panel>.workspace-main,
 body[dir="ltr"] .chat-panel>.members-sidebar{direction:ltr}
+
+/* Icon-only media controls and per-member microphone/camera indicators */
+.media-toggle-button{width:42px;height:40px;padding:8px;display:inline-grid;place-items:center;border:1px solid #49343c;border-radius:11px;background:#21191e;color:#d8cbd0}
+.media-toggle-button svg,.host-media-controls svg,.member-media-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.media-toggle-button.media-active{background:#671421;color:#fff;border-color:#a92b40;box-shadow:0 0 0 2px #c51c3620}
+.media-toggle-button:disabled{opacity:.4}
+.member-media-status{display:flex;align-items:center;gap:5px;margin-inline-start:auto;flex:none}
+.member-media-icon{display:grid;place-items:center;width:18px;height:18px;color:#777078}
+.member-media-icon.is-on{color:#2acb70}
+.member-media-icon.is-off{color:#777078}
+.member-media-icon svg{width:15px;height:15px}
+.member-online{margin-inline-start:5px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
