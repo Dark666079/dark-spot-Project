@@ -545,6 +545,35 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   const messages = (await messagesResponse.json()).messages;
   assert.ok(messages.some((message) => message.body === "dark-spot integration test message"));
 
+  const mediaReceived = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Uploaded media was not broadcast to chat members")), 5000);
+    memberSocket.once("chat:message", (message) => { clearTimeout(timer); resolve(message); });
+  });
+  const imageBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+  const mediaUpload = await request("/api/messages/media", {
+    method: "POST",
+    headers: { cookie: ownerCookie, "content-type": "image/png", "x-media-name": encodeURIComponent("test-image.png") },
+    body: imageBytes
+  });
+  assert.equal(mediaUpload.status, 201);
+  const uploadedMedia = (await mediaUpload.json()).message;
+  assert.equal(uploadedMedia.mediaMime, "image/png");
+  assert.equal(uploadedMedia.mediaName, "test-image.png");
+  assert.match(uploadedMedia.mediaUrl, /^\\/media\\/messages\\//);
+  const broadcastMedia = await mediaReceived;
+  assert.equal(broadcastMedia.id, uploadedMedia.id);
+  const mediaHistory = await request("/api/messages", { headers: { cookie: memberCookie } });
+  assert.ok((await mediaHistory.json()).messages.some(message => message.id === uploadedMedia.id && message.mediaMime === "image/png"));
+  const mediaDownload = await request(uploadedMedia.mediaUrl, { headers: { cookie: memberCookie } });
+  assert.equal(mediaDownload.status, 200);
+  assert.equal(mediaDownload.headers.get("content-type").split(";")[0], "image/png");
+  const anonymousMediaDownload = await request(uploadedMedia.mediaUrl);
+  assert.equal(anonymousMediaDownload.status, 401);
+  const unsupportedMedia = await request("/api/messages/media", {
+    method: "POST", headers: { cookie: ownerCookie, "content-type": "image/svg+xml" }, body: "<svg></svg>"
+  });
+  assert.equal(unsupportedMedia.status, 415);
+
   const memberMessageReceived = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Member chat message was not broadcast")), 5000);
     socket.once("chat:message", (message) => { clearTimeout(timer); resolve(message); });
