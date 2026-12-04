@@ -10,8 +10,21 @@ const ROOT = path.resolve(__dirname, "..");
 const envPath = path.join(ROOT, ".env");
 if (fs.existsSync(envPath) && typeof process.loadEnvFile === "function") process.loadEnvFile(envPath);
 const DB_PATH = process.env.DB_PATH || path.join(ROOT, "data", "dark-spot.sqlite");
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 const db = new Database(DB_PATH);
 db.pragma("busy_timeout = 5000");
+db.exec(`CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','admin','member')),
+  auth_version INTEGER NOT NULL DEFAULT 0,
+  suspended_at TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+)`);
+const userColumns = db.prepare("PRAGMA table_info(users)").all();
+if (!userColumns.some((column) => column.name === "auth_version")) db.exec("ALTER TABLE users ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0");
+if (!userColumns.some((column) => column.name === "suspended_at")) db.exec("ALTER TABLE users ADD COLUMN suspended_at TEXT");
 
 const HOST = "127.0.0.1";
 const PORT = Number(process.env.LAUNCHER_PORT || 4317);
