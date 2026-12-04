@@ -83,4 +83,7 @@ if (!userColumns.some((column) => column.name === "totp_enabled")) db.exec("ALTE
 if (!userColumns.some((column) => column.name === "totp_last_step")) db.exec("ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT -1");
 if (!userColumns.some((column) => column.name === "totp_recovery_hashes")) db.exec("ALTER TABLE users ADD COLUMN totp_recovery_hashes TEXT NOT NULL DEFAULT '[]'");
 
+// Disable any legacy authenticator enrollment now that website sign-in uses password only.
+db.exec("UPDATE users SET totp_secret_enc = NULL, totp_pending_secret_enc = NULL, totp_enabled = 0, totp_last_step = -1, totp_recovery_hashes = '[]' WHERE totp_enabled <> 0 OR totp_secret_enc IS NOT NULL OR totp_pending_secret_enc IS NOT NULL");
+
 module.exports = db;
