@@ -73,3 +73,10 @@ body[dir="ltr"] .chat-panel>.members-sidebar{direction:ltr}
 .emoji-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .emoji-choice{min-width:0;padding:6px 2px;border:0;border-radius:7px;background:transparent;font-size:22px;line-height:1.3;cursor:pointer}
 .emoji-choice:hover,.emoji-choice:focus-visible{background:#4b1825;outline:1px solid #9c344a}
+
+/* Delivery feedback for low-bandwidth and interrupted connections */
+.chat-connection-status,.chat-outbox-status{margin:4px 18px;font-size:11px;min-height:1em;color:#a99da5}
+.chat-connection-status[data-state="online"]{color:#52c98a}
+.chat-connection-status[data-state="offline"]{color:#e6a15b}
+.pending-message{opacity:.78;border-style:dashed}
+.message-delivery-status{display:block;margin-top:5px;color:#e8c1ca;font-size:10px}
