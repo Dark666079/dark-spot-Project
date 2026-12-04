@@ -448,8 +448,10 @@ app.patch("/api/account-change-requests/:id", requireAuth, requireOwner, (req, r
 
 
 const AVATAR_DIR = path.join(DATA_DIR, "avatars");
+const MESSAGE_MEDIA_DIR = path.join(DATA_DIR, "message-media");
 const AVATAR_PRESETS = new Set(["shadow", "nova", "raven", "phoenix", "zero", "crimson"]);
 fs.mkdirSync(AVATAR_DIR, { recursive: true });
+fs.mkdirSync(MESSAGE_MEDIA_DIR, { recursive: true });
 
 app.put("/api/profile/avatar", requireAuth, (req, res) => {
   const preset = String(req.body.preset || "");
