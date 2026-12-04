@@ -32,6 +32,31 @@
         </div>
       </form>
       <p id="authError" class="error" role="alert"></p>
+      <section id="twoFactorChallenge" class="account-tools" hidden>
+        <h2 data-i18n="twoFactorChallengeTitle">تأیید دومرحله‌ای</h2>
+        <p class="hint" data-i18n="twoFactorChallengeHint">کد برنامه احراز هویت یا یکی از کدهای بازیابی را وارد کن.</p>
+        <form id="twoFactorChallengeForm">
+          <label for="twoFactorLoginCode" data-i18n="twoFactorCode">کد تأیید</label>
+          <input id="twoFactorLoginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="32" required>
+          <button class="primary" type="submit" data-i18n="twoFactorVerify">تأیید و ورود</button>
+        </form>
+      </section>
+      <section id="twoFactorSetup" class="account-tools" hidden>
+        <h2 data-i18n="twoFactorSetupTitle">فعال‌سازی ورود دومرحله‌ای</h2>
+        <p class="hint" data-i18n="twoFactorSetupHint">این کلید را در برنامه احراز هویت گوشی اضافه کن و کد شش‌رقمی را وارد کن.</p>
+        <code id="twoFactorSecret" class="hint"></code>
+        <form id="twoFactorSetupForm">
+          <label for="twoFactorSetupCode" data-i18n="twoFactorCode">کد تأیید</label>
+          <input id="twoFactorSetupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+          <button class="primary" type="submit" data-i18n="twoFactorEnable">فعال‌سازی امن</button>
+        </form>
+      </section>
+      <section id="twoFactorRecovery" class="account-tools" hidden>
+        <h2 data-i18n="twoFactorRecoveryTitle">کدهای بازیابی</h2>
+        <p class="hint" data-i18n="twoFactorRecoveryHint">این کدها را در جای امن و خصوصی نگه دار. هر کد فقط یک‌بار قابل استفاده است.</p>
+        <pre id="twoFactorRecoveryCodes"></pre>
+        <button id="finishTwoFactorButton" class="primary" type="button" data-i18n="twoFactorFinish">ذخیره کردم؛ ورود به سایت</button>
+      </section>
       <p id="registrationHint" class="hint" data-i18n="inviteHint">برای ساخت حساب به دعوت‌نامه معتبر نیاز داری.</p>
     </section>
 
