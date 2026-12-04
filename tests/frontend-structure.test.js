@@ -11,6 +11,7 @@ const modules = [
   "state.js",
   "core.js",
   "chat.js",
+  "profile.js",
   "account.js",
   "realtime.js",
   "auth.js",
