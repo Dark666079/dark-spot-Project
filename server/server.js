@@ -5,7 +5,6 @@ const http = require("node:http");
 const express = require("express");
 const session = require("express-session");
 const bcrypt = require("bcryptjs");
-const { createTotpSecret, verifyTotp, encryptSecret, decryptSecret, createRecoveryCodes, hashRecoveryCode, createOtpAuthUri } = require("./two-factor");
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 const { Server } = require("socket.io");
@@ -109,13 +108,6 @@ const accountChangeLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "ACCOUNT_CHANGE_RATE_LIMITED" }
 });
-const twoFactorLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: { error: "TWO_FACTOR_RATE_LIMITED" }
-});
 const memberManagementLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
@@ -136,71 +128,6 @@ const publicUser = (user) => ({
 });
 
 const sessionUser = (user) => ({ ...publicUser(user), authVersion: user.auth_version ?? 0 });
-
-app.get("/api/2fa/status", requireAuth, (req, res) => {
-  const user = db.prepare("SELECT totp_enabled FROM users WHERE id = ?").get(req.session.user.id);
-  res.json({ enabled: Boolean(user?.totp_enabled), required: process.env.REQUIRE_TWO_FACTOR !== "false" });
-});
-
-app.post("/api/2fa/setup", requireAuth, twoFactorLimiter, (req, res) => {
-  const user = db.prepare("SELECT username, totp_enabled FROM users WHERE id = ?").get(req.session.user.id);
-  if (!user) return res.status(401).json({ error: "AUTH_REQUIRED" });
-  if (user.totp_enabled) return res.status(409).json({ error: "TWO_FACTOR_ALREADY_ENABLED" });
-  const secret = createTotpSecret();
-  db.prepare("UPDATE users SET totp_pending_secret_enc = ? WHERE id = ?")
-    .run(encryptSecret(secret, SESSION_SECRET), req.session.user.id);
-  res.set("Cache-Control", "no-store");
-  res.json({ secret, otpauthUri: createOtpAuthUri(secret, user.username) });
-});
-
-app.post("/api/2fa/confirm", requireAuth, twoFactorLimiter, (req, res) => {
-  const user = db.prepare("SELECT totp_pending_secret_enc FROM users WHERE id = ?").get(req.session.user.id);
-  if (!user?.totp_pending_secret_enc) return res.status(409).json({ error: "TWO_FACTOR_SETUP_NOT_STARTED" });
-  let secret;
-  try { secret = decryptSecret(user.totp_pending_secret_enc, SESSION_SECRET); }
-  catch { return res.status(500).json({ error: "TWO_FACTOR_SECRET_ERROR" }); }
-  const step = verifyTotp(secret, req.body.code);
-  if (step === null) return res.status(400).json({ error: "TWO_FACTOR_CODE_INVALID" });
-  const recoveryCodes = createRecoveryCodes();
-  const recoveryHashes = recoveryCodes.map((code) => hashRecoveryCode(code, SESSION_SECRET));
-  db.prepare("UPDATE users SET totp_secret_enc = totp_pending_secret_enc, totp_pending_secret_enc = NULL, totp_enabled = 1, totp_last_step = ?, totp_recovery_hashes = ? WHERE id = ?")
-    .run(step, JSON.stringify(recoveryHashes), req.session.user.id);
-  res.set("Cache-Control", "no-store");
-  res.json({ ok: true, recoveryCodes });
-});
-
-app.post("/api/login/verify", twoFactorLimiter, (req, res) => {
-  const pendingId = req.session.pendingTwoFactorUserId;
-  if (!pendingId) return res.status(401).json({ error: "TWO_FACTOR_CHALLENGE_EXPIRED" });
-  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(pendingId);
-  if (!user || user.suspended_at || !user.totp_enabled || !user.totp_secret_enc) {
-    return req.session.destroy(() => res.status(401).json({ error: "TWO_FACTOR_CHALLENGE_EXPIRED" }));
-  }
-  let secret;
-  try { secret = decryptSecret(user.totp_secret_enc, SESSION_SECRET); }
-  catch { return res.status(500).json({ error: "TWO_FACTOR_SECRET_ERROR" }); }
-  const supplied = String(req.body.code || "").trim();
-  const acceptedStep = verifyTotp(secret, supplied, Date.now(), user.totp_last_step);
-  let accepted = acceptedStep !== null;
-  if (accepted) {
-    db.prepare("UPDATE users SET totp_last_step = ? WHERE id = ?").run(acceptedStep, user.id);
-  } else {
-    let hashes = [];
-    try { hashes = JSON.parse(user.totp_recovery_hashes || "[]"); } catch {}
-    const candidate = hashRecoveryCode(supplied, SESSION_SECRET);
-    const index = hashes.findIndex((hash) => {
-      const a = Buffer.from(String(hash)); const b = Buffer.from(candidate);
-      return a.length === b.length && crypto.timingSafeEqual(a, b);
-    });
-    if (index >= 0) {
-      hashes.splice(index, 1);
-      db.prepare("UPDATE users SET totp_recovery_hashes = ? WHERE id = ?").run(JSON.stringify(hashes), user.id);
-      accepted = true;
-    }
-  }
-  if (!accepted) return res.status(401).json({ error: "TWO_FACTOR_CODE_INVALID" });
-  createSessionForUser(req, res, user, 200);
-});
 
 app.get("/api/status", (_req, res) => {
   const count = db.prepare("SELECT COUNT(*) AS count FROM users").get().count;
@@ -232,7 +159,7 @@ function createSessionForUser(req, res, user, statusCode = 201) {
     req.session.user = sessionUser(user);
     req.session.save((saveError) => {
       if (saveError) return res.status(500).json({ error: "SESSION_ERROR" });
-      res.status(statusCode).json({ user: publicUser(user), requiresTwoFactorSetup: !user.totp_enabled && process.env.REQUIRE_TWO_FACTOR !== "false" });
+      res.status(statusCode).json({ user: publicUser(user) });
     });
   });
 }
@@ -345,16 +272,6 @@ app.post("/api/login", loginLimiter, async (req, res) => {
   }
   if (user.suspended_at) return res.status(403).json({ error: "ACCOUNT_SUSPENDED" });
 
-  if (user.totp_enabled) {
-    return req.session.regenerate((error) => {
-      if (error) return res.status(500).json({ error: "SESSION_ERROR" });
-      req.session.pendingTwoFactorUserId = user.id;
-      req.session.save((saveError) => {
-        if (saveError) return res.status(500).json({ error: "SESSION_ERROR" });
-        res.json({ requiresTwoFactor: true });
-      });
-    });
-  }
   createSessionForUser(req, res, user, 200);
 });
 
