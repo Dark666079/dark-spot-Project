@@ -25,7 +25,7 @@ Install dependencies:
 npm install
 ```
 
-Set a private random `SESSION_SECRET` (at least 32 characters) and a separate random `OWNER_SETUP_TOKEN`. Never commit the `.env` file or share these values.
+Set a private random `SESSION_SECRET` (at least 32 characters) and a separate random `OWNER_SETUP_TOKEN`. Two-factor authentication is required by default; `REQUIRE_TWO_FACTOR` is enabled unless explicitly set to `false` for isolated test environments. Never commit the `.env` file or share these values.
 
 Windows PowerShell:
 
@@ -73,9 +73,9 @@ WebRTC currently uses a public STUN server only. Some network/NAT combinations r
 - Session cookies are HTTP-only and SameSite; production cookies are Secure.
 - Role changes and suspensions invalidate existing sessions and disconnect active sockets so an account cannot keep its previous privileges.
 - Passwords are hashed with bcrypt before storage; invitation codes are stored as SHA-256 hashes.
-- Owner-only routes verify the current role through authenticated server middleware.
+- Owner-only routes verify the current role through authenticated server middleware.\n- Two-factor sign-in is required by default for every account. TOTP secrets are encrypted at rest using a key derived from `SESSION_SECRET`; authenticator codes are verified with replay protection. Ten one-time recovery codes are generated at enrollment and only their keyed hashes are stored. Users must save the recovery codes when shown; they are not displayed again.
 
-These are baseline safeguards, not a claim that the system has undergone a professional security audit. Two-factor authentication, a production TURN relay, and a complete public-deployment review are not implemented yet.
+These are baseline safeguards, not a claim that the system has undergone a professional security audit. A production TURN relay and a complete public-deployment review are not implemented yet. Two-factor authentication is implemented, but still needs hands-on testing with authenticator apps and a security review before public exposure.
 
 ## Development checks
 
