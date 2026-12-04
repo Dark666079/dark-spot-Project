@@ -274,23 +274,6 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   });
   assert.equal(revokedUse.status, 403);
 
-  for (let index = 3; index <= 6; index += 1) {
-    const invitation = await createInvitation();
-    const extraAccount = await request("/api/register", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: "member_" + index, password: "member-password-123", invitationCode: invitation.code })
-    });
-    assert.equal(extraAccount.status, 201);
-  }
-  const seventhAccount = await request("/api/register", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username: "seventh_user", password: "member-password-123" })
-  });
-  assert.equal(seventhAccount.status, 403);
-  assert.equal((await seventhAccount.json()).error, "INVITATION_INVALID");
-
   const memberCannotCreateInvitation = await request("/api/invitations", {
     method: "POST", headers: { cookie: refreshedMemberCookie, "content-type": "application/json" }, body: JSON.stringify({})
   });
@@ -320,6 +303,66 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   assert.equal(adminLogin.status, 200);
   const adminCookie = cookieFrom(adminLogin);
   assert.equal((await adminLogin.json()).user.role, "admin");
+
+  const adminCreatedMember = await request("/api/users", {
+    method: "POST",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin_created", password: "created-member-password-123" })
+  });
+  assert.equal(adminCreatedMember.status, 201);
+  const adminCreatedUser = (await adminCreatedMember.json()).user;
+  assert.equal(adminCreatedUser.role, "member");
+
+  const adminUserList = await request("/api/users", { headers: { cookie: adminCookie } });
+  assert.equal(adminUserList.status, 200);
+  const adminVisibleUsers = (await adminUserList.json()).users;
+  assert.ok(adminVisibleUsers.some((user) => user.id === adminCreatedUser.id));
+  assert.ok(!adminVisibleUsers.some((user) => user.role === "owner" || user.role === "admin"));
+
+  const adminCannotSuspendOwner = await request("/api/users/" + owner.id + "/suspension", {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ suspended: true })
+  });
+  assert.equal(adminCannotSuspendOwner.status, 403);
+
+  const suspendMember = await request("/api/users/" + adminCreatedUser.id + "/suspension", {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ suspended: true })
+  });
+  assert.equal(suspendMember.status, 200);
+  const suspendedLogin = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "admin_created", password: "created-member-password-123" })
+  });
+  assert.equal(suspendedLogin.status, 403);
+  assert.equal((await suspendedLogin.json()).error, "ACCOUNT_SUSPENDED");
+
+  const restoreMember = await request("/api/users/" + adminCreatedUser.id + "/suspension", {
+    method: "PATCH",
+    headers: { cookie: adminCookie, "content-type": "application/json" },
+    body: JSON.stringify({ suspended: false })
+  });
+  assert.equal(restoreMember.status, 200);
+
+  for (let index = 3; index <= 5; index += 1) {
+    const invitation = await createInvitation();
+    const extraAccount = await request("/api/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username: "member_" + index, password: "member-password-123", invitationCode: invitation.code })
+    });
+    assert.equal(extraAccount.status, 201);
+  }
+  const seventhAccount = await request("/api/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "seventh_user", password: "member-password-123" })
+  });
+  assert.equal(seventhAccount.status, 403);
+  assert.equal((await seventhAccount.json()).error, "INVITATION_INVALID");
+
   const adminInvitationAttempt = await request("/api/invitations", {
     method: "POST", headers: { cookie: adminCookie, "content-type": "application/json" }, body: JSON.stringify({})
   });
