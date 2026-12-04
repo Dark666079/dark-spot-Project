@@ -12,7 +12,11 @@ function showChat(user) {
   loadMembers();
   connectSocket();
 }
+let cachedMembers = [];
+let cachedOnlineIds = [];
+function renderMembersFromMediaState() { renderMembers(cachedMembers, cachedOnlineIds); }
 function renderMembers(members, onlineIds = []) {
+  cachedMembers = members; cachedOnlineIds = onlineIds;
   const root = $("memberDirectory");
   if (!root) return;
   root.replaceChildren();
@@ -29,7 +33,19 @@ function renderMembers(members, onlineIds = []) {
     info.append(name, role);
     const status = document.createElement("i"); status.className = "member-online" + (online.has(member.id) ? "" : " member-offline");
     status.title = online.has(member.id) ? (language === "fa" ? "آنلاین" : "Online") : (language === "fa" ? "آفلاین" : "Offline");
-    row.append(avatar, info, status); root.append(row);
+    const media = document.createElement("span"); media.className = "member-media-status";
+    const mediaState = memberMediaStates.get(member.id);
+    const inCall = mediaState?.inCall === true;
+    const mic = document.createElement("span"); mic.className = "member-media-icon " + (inCall && mediaState.audioEnabled ? "is-on" : "is-off");
+    mic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5V22m-4 0h8"></path>' + (inCall && mediaState.audioEnabled ? '' : '<path d="m3 3 18 18"></path>') + '</svg>';
+    mic.title = inCall ? (mediaState.audioEnabled ? (language === "fa" ? "میکروفون روشن" : "Microphone on") : (language === "fa" ? "میکروفون خاموش" : "Microphone off")) : (language === "fa" ? "خارج از تماس" : "Not in call");
+    mic.setAttribute("aria-label", mic.title);
+    const cam = document.createElement("span"); cam.className = "member-media-icon " + (inCall && mediaState.videoEnabled ? "is-on" : "is-off");
+    cam.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3z"></path>' + (inCall && mediaState.videoEnabled ? '' : '<path d="m3 3 18 18"></path>') + '</svg>';
+    cam.title = inCall ? (mediaState.videoEnabled ? (language === "fa" ? "دوربین روشن" : "Camera on") : (language === "fa" ? "دوربین خاموش" : "Camera off")) : (language === "fa" ? "خارج از تماس" : "Not in call");
+    cam.setAttribute("aria-label", cam.title);
+    media.append(mic, cam);
+    row.append(avatar, info, media, status); root.append(row);
   });
   $("memberCount").textContent = String(members.length);
   $("onlineCount").textContent = online.size + " / 6";
