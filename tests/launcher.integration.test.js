@@ -168,7 +168,7 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   const ownerLogin = await fetch(base + "/control/login", {
     method: "POST",
     headers: { Origin: base, "content-type": "application/json" },
-    body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123", code: totpAt(twoFactorData.secret, Math.floor(Date.now() / 30000)) })
+    body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123", code: totpAt(twoFactorData.secret, Math.floor(Date.now() / 30000) + 1) })
   });
   assert.equal(ownerLogin.status, 200, output);
   const ownerCookie = (ownerLogin.headers.get("set-cookie") || "").split(";")[0];
