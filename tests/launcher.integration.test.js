@@ -103,7 +103,10 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
 
   const startResponse = await fetch(base + "/control/start", { method: "POST", headers });
   assert.equal(startResponse.status, 200, output);
-  assert.equal((await startResponse.json()).started, true);
+  const startResult = await startResponse.json();
+  assert.equal(startResult.started, true);
+  assert.equal(typeof startResult.tunnelStarted, "boolean");
+  if (!startResult.tunnelStarted) assert.ok(startResult.tunnelError, "a failed automatic tunnel startup should expose its error");
 
   const appStatus = await waitFor(async () => {
     const response = await fetch(appBase + "/api/status").catch(() => null);
