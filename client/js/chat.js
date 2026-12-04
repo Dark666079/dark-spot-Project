@@ -101,6 +101,6 @@ function addMessage(message, beforeNode = null) {
 function updateMessage(message) { const oldNode = $("messages").querySelector('[data-message-id="' + message.id + '"]'); if (!oldNode) return addMessage(message); addMessage(message, oldNode); oldNode.remove(); }
 function deleteMessage(messageId) { const node = $("messages").querySelector('[data-message-id="' + messageId + '"]'); if (node) node.remove(); }
 async function loadMessages() {
-  try { const { messages } = await api("/api/messages"); $("messages").replaceChildren(); messages.forEach(addMessage); }
+  try { const { messages } = await api("/api/messages"); $("messages").replaceChildren(); messages.forEach(addMessage); renderPendingChatMessages(); }
   catch (error) { console.error(error); }
 }
