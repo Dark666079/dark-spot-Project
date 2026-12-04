@@ -34,34 +34,28 @@
       <div class="auth-utility"><button id="forgotPasswordButton" class="quiet-button" type="button" data-i18n="forgotPassword">فراموشی رمز عبور</button></div>
       <section id="forgotPasswordHelp" class="account-tools" hidden>
         <h2 data-i18n="forgotPassword">فراموشی رمز عبور</h2>
-        <p class="hint" data-i18n="forgotPasswordHelp">اگر نمی‌توانی وارد حساب شوی، برای بازیابی امن حساب با Owner تماس بگیر. تغییر رمز بدون تأیید مالک انجام نمی‌شود.</p>
+        <p class="hint" data-i18n="forgotPasswordHelp">اگر نمی‌توانی وارد حساب شوی، درخواستت را برای مالک بفرست. تغییر فقط پس از تأیید مالک انجام می‌شود.</p>
+        <form id="recoveryRequestForm">
+          <label for="recoveryUsername" data-i18n="username">نام کاربری فعلی</label>
+          <input id="recoveryUsername" minlength="3" maxlength="20" autocomplete="username" required>
+          <label for="recoveryType" data-i18n="changeType">نوع تغییر</label>
+          <select id="recoveryType">
+            <option value="password" data-i18n="changePassword">رمز عبور</option>
+            <option value="username" data-i18n="changeUsername">نام کاربری</option>
+          </select>
+          <div id="recoveryNewUsernameField" hidden>
+            <label for="recoveryNewUsername" data-i18n="newUsername">نام کاربری جدید</label>
+            <input id="recoveryNewUsername" minlength="3" maxlength="20" autocomplete="off">
+          </div>
+          <div id="recoveryNewPasswordField">
+            <label for="recoveryNewPassword" data-i18n="newPassword">رمز عبور جدید</label>
+            <input id="recoveryNewPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+          </div>
+          <button class="secondary" type="submit" data-i18n="requestToHost">درخواست به هاست</button>
+          <p id="recoveryRequestStatus" class="hint" role="status"></p>
+        </form>
       </section>
       <p id="authError" class="error" role="alert"></p>
-      <section id="twoFactorChallenge" class="account-tools" hidden>
-        <h2 data-i18n="twoFactorChallengeTitle">تأیید دومرحله‌ای</h2>
-        <p class="hint" data-i18n="twoFactorChallengeHint">کد برنامه احراز هویت یا یکی از کدهای بازیابی را وارد کن.</p>
-        <form id="twoFactorChallengeForm">
-          <label for="twoFactorLoginCode" data-i18n="twoFactorCode">کد تأیید</label>
-          <input id="twoFactorLoginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="32" required>
-          <div class="actions"><button class="primary" type="submit" data-i18n="twoFactorVerify">تأیید و ورود</button><button id="twoFactorBackButton" class="quiet-button" type="button" data-i18n="twoFactorBack">بازگشت به ورود</button></div>
-        </form>
-      </section>
-      <section id="twoFactorSetup" class="account-tools" hidden>
-        <h2 data-i18n="twoFactorSetupTitle">فعال‌سازی ورود دومرحله‌ای</h2>
-        <p class="hint" data-i18n="twoFactorSetupHint">این کلید را در برنامه احراز هویت گوشی اضافه کن و کد شش‌رقمی را وارد کن.</p>
-        <code id="twoFactorSecret" class="hint"></code>
-        <form id="twoFactorSetupForm">
-          <label for="twoFactorSetupCode" data-i18n="twoFactorCode">کد تأیید</label>
-          <input id="twoFactorSetupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
-          <button class="primary" type="submit" data-i18n="twoFactorEnable">فعال‌سازی امن</button>
-        </form>
-      </section>
-      <section id="twoFactorRecovery" class="account-tools" hidden>
-        <h2 data-i18n="twoFactorRecoveryTitle">کدهای بازیابی</h2>
-        <p class="hint" data-i18n="twoFactorRecoveryHint">این کدها را در جای امن و خصوصی نگه دار. هر کد فقط یک‌بار قابل استفاده است.</p>
-        <pre id="twoFactorRecoveryCodes"></pre>
-        <button id="finishTwoFactorButton" class="primary" type="button" data-i18n="twoFactorFinish">ذخیره کردم؛ ورود به سایت</button>
-      </section>
       <p id="registrationHint" class="hint" data-i18n="inviteHint">برای ساخت حساب به دعوت‌نامه معتبر نیاز داری.</p>
     </section>
 
@@ -79,7 +73,7 @@
           <label for="newPassword" data-i18n="newPassword">رمز عبور جدید</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password">
           <button class="secondary" type="submit" data-i18n="sendRequest">ارسال درخواست به هاست</button><p id="changeStatus" class="hint" role="status"></p>
         </form></section>
-      <section id="ownerRequestsPanel" class="account-tools" hidden><h2 data-i18n="pendingRequests">درخواست‌های در انتظار تأیید</h2><div id="ownerRequests"></div></section>
+      <section id="ownerRequestsPanel" class="account-tools" hidden><h2 data-i18n="pendingRequests">درخواست‌های در انتظار تأیید</h2><p class="hint" data-i18n="verifyRecoveryNote">پیش از تأیید درخواست بازیابی، هویت درخواست‌دهنده را خارج از سایت بررسی کن.</p><div id="ownerRequests"></div></section>
       <section id="ownerInvitationsPanel" class="account-tools" hidden><h2 data-i18n="invitationManagement">مدیریت دعوت‌نامه‌ها</h2><button id="createInvitationButton" class="secondary" type="button" data-i18n="createInvitation">ساخت دعوت‌نامه</button><p id="newInvitationCode" class="hint" role="status"></p><div id="ownerInvitations"></div></section>
       <section id="adminUsersPanel" class="account-tools" hidden>
         <h2 data-i18n="userManagement">مدیریت اعضا</h2>
