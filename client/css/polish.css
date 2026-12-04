@@ -129,3 +129,40 @@ input:focus,select:focus{border-color:#bd4058;box-shadow:0 0 0 3px #c52b4724,0 0
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Make the promised microphone and camera controls visibly icon-led. */
+.media-toggle-button,
+.host-media-controls button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-width:46px;
+  min-height:44px;
+  padding:10px 13px;
+}
+.media-toggle-button svg,
+.host-media-controls button svg{
+  display:block;
+  width:22px;
+  height:22px;
+  flex:0 0 22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.media-toggle-button[aria-pressed="true"]{
+  border-color:#c94760;
+  background:linear-gradient(180deg,#7c1c30,#3d101b);
+  color:#fff1f3;
+  box-shadow:inset 0 1px 0 #ffffff22,0 0 15px #a91c3740;
+}
+.media-toggle-button[aria-pressed="false"]{
+  border-color:#63404b;
+  background:linear-gradient(180deg,#261820,#120e12);
+  color:#d5c1c9;
+}
+.media-toggle-button:disabled,
+.host-media-controls button:disabled{opacity:.42;filter:saturate(.5)}
