@@ -49,3 +49,40 @@ mediaFileInput.addEventListener("change", async () => {
     }
   }
 });
+
+const emojiButton = $("emojiButton");
+const emojiPicker = $("emojiPicker");
+const emojiGrid = $("emojiGrid");
+const emojiCloseButton = $("emojiCloseButton");
+const chatEmojis = ["😀","😃","😄","😁","😆","😅","😂","🤣","🙂","🙃","😉","😊","😎","🤔","🤫","🤨","😐","😶","😴","😈","👿","👹","👺","💀","☠️","👁️","🖤","❤️","💜","💔","🔥","🌑","🌒","🌓","🌕","⭐","✨","⚡","🕯️","🗝️","🦇","🐈‍⬛","🕷️","🕸️","🐍","🥀","⛓️","🩸","🗡️","🎭","👑","🤘","🙏","👍","👎","👏","💬","🎥","🎙️"];
+chatEmojis.forEach((emoji) => {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = "emoji-choice";
+  item.textContent = emoji;
+  item.setAttribute("aria-label", emoji);
+  item.addEventListener("click", () => {
+    const input = $("messageInput");
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+    input.focus();
+    const cursor = start + emoji.length;
+    input.setSelectionRange(cursor, cursor);
+    emojiPicker.hidden = true;
+  });
+  emojiGrid.append(item);
+});
+function setEmojiPicker(open) {
+  emojiPicker.hidden = !open;
+  emojiButton.setAttribute("aria-expanded", String(open));
+  if (open) $("messageInput").focus();
+}
+emojiButton.addEventListener("click", () => setEmojiPicker(emojiPicker.hidden));
+emojiCloseButton.addEventListener("click", () => setEmojiPicker(false));
+document.addEventListener("pointerdown", (event) => {
+  if (!emojiPicker.hidden && !emojiPicker.contains(event.target) && !emojiButton.contains(event.target)) setEmojiPicker(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !emojiPicker.hidden) setEmojiPicker(false);
+});
