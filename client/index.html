@@ -27,7 +27,7 @@
         <div id="invitationField"><label for="invitationCode" data-i18n="invitationCode">کد دعوت</label><input id="invitationCode" autocomplete="off"></div>
         <div id="setupField" hidden><label for="setupToken" data-i18n="setupToken">کلید راه‌اندازی مالک</label><input id="setupToken" type="password" autocomplete="off"></div>
         <div class="actions">
-          <button class="primary" id="loginButton" type="submit" data-i18n="login">ورود</button>
+          <button class="primary" id="loginButton" type="button" data-i18n="login" aria-label="ورود">ورود</button>
           <button class="secondary" id="registerButton" type="button" data-i18n="register">ساخت حساب</button>
         </div>
       </form>
@@ -40,7 +40,7 @@
         <div><p class="eyebrow" data-i18n="community">PRIVATE COMMUNITY</p><h1 data-i18n="mainRoom">گفت‌وگوی اصلی</h1></div>
         <div class="user-tools"><span id="currentUser" class="muted"></span><button id="logoutButton" class="quiet-button" data-i18n="logout">خروج</button></div>
       </div>
-      <section class="account-tools"><h2 data-i18n="accountSettings">تغییر اطلاعات حساب</h2>
+      <section class="account-tools account-recovery"><h2 data-i18n="forgotPassword">فراموشی رمز عبور / بازیابی حساب</h2><p class="hint" data-i18n="recoveryHint">برای ثبت درخواست تغییر اطلاعات، ابتدا وارد حساب شو و رمز فعلی را وارد کن. اگر امکان ورود نداری، با مالک تماس بگیر.</p>
         <form id="accountChangeForm">
           <label for="changeType" data-i18n="changeType">نوع تغییر</label>
           <select id="changeType"><option value="username" data-i18n="changeUsername">نام کاربری</option><option value="password" data-i18n="changePassword">رمز عبور</option></select>
