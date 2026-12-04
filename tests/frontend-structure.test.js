@@ -66,3 +66,14 @@ test("peer cleanup closes the stored WebRTC connection", () => {
   const calls = read("client/js/calls.js");
   assert.match(calls, /const peer = peerConnections\.get\(userId\);\s*if \(peer\?\.pc\) peer\.pc\.close\(\);/);
 });
+
+test("the owner control panel remains a local website without a desktop-app build", () => {
+  const workflow = read(".github/workflows/ci.yml");
+  const launcher = read("launcher/launcher.js");
+  assert.match(launcher, /http:\/\/\$\{HOST\}:\$\{PORT\}/);
+  assert.match(launcher, /server\.listen\(PORT, HOST/);
+  assert.match(launcher, /const HOST = "127\.0\.0\.1"/);
+  assert.doesNotMatch(workflow, /windows-app|dotnet publish|upload-artifact/);
+  assert.ok(fs.existsSync(path.join(root, "Dark-Spot-Control.bat")));
+  assert.ok(!fs.existsSync(path.join(root, "launcher", "windows", "DarkSpotControl.csproj")));
+});
