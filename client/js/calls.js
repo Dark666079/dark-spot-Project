@@ -1,4 +1,18 @@
 function callText(key) { return translations[language][key]; }
+const mediaIcons = {
+  mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5V22m-4 0h8"></path></svg>',
+  micOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9v3.5a3 3 0 0 0 5.1 2.1M15 9V5.5a3 3 0 0 0-5.8-1M5 10.5a7 7 0 0 0 11.9 5M19 10.5a7 7 0 0 1-1 3.5M12 17.5V22m-4 0h8M3 3l18 18"></path></svg>',
+  camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3z"></path></svg>',
+  cameraOff: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2l5-3v10l-5-3v2a2 2 0 0 1-2 2H8M3 3l18 18"></path></svg>'
+};
+function setMediaIcon(button, icon, label, active) {
+  button.innerHTML = mediaIcons[icon];
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-pressed", String(active));
+  button.classList.toggle("media-active", active);
+}
+
 function updateCallControls() {
   $("joinCallButton").disabled = inCall;
   $("leaveCallButton").disabled = !inCall;
@@ -6,8 +20,8 @@ function updateCallControls() {
   $("leaveCallButton").textContent = callText("leaveCall");
   $("audioButton").disabled = !inCall || audioBlockedByHost;
   $("videoButton").disabled = !inCall || videoBlockedByHost;
-  $("audioButton").textContent = callText(audioEnabled ? "micOn" : "micOff");
-  $("videoButton").textContent = callText(videoEnabled ? "cameraOn" : "cameraOff");
+  setMediaIcon($("audioButton"), audioEnabled ? "mic" : "micOff", callText(audioEnabled ? "micOn" : "micOff"), audioEnabled);
+  setMediaIcon($("videoButton"), videoEnabled ? "camera" : "cameraOff", callText(videoEnabled ? "cameraOn" : "cameraOff"), videoEnabled);
 }
 function renderHostControls(tile, userId) {
   if (currentUser?.role !== "owner") return;
@@ -19,8 +33,8 @@ function renderHostControls(tile, userId) {
     tile.audioControl.addEventListener("click", () => socket.emit("call:moderate-media", { targetUserId: userId, kind: "audio", blocked: !tile.audioBlockedByHost }));
     tile.videoControl.addEventListener("click", () => socket.emit("call:moderate-media", { targetUserId: userId, kind: "video", blocked: !tile.videoBlockedByHost }));
   }
-  tile.audioControl.textContent = callText(tile.audioBlockedByHost ? "hostUnmuteAudio" : "hostMuteAudio");
-  tile.videoControl.textContent = callText(tile.videoBlockedByHost ? "hostEnableVideo" : "hostDisableVideo");
+  setMediaIcon(tile.audioControl, tile.audioBlockedByHost ? "micOff" : "mic", callText(tile.audioBlockedByHost ? "hostUnmuteAudio" : "hostMuteAudio"), !tile.audioBlockedByHost);
+  setMediaIcon(tile.videoControl, tile.videoBlockedByHost ? "cameraOff" : "camera", callText(tile.videoBlockedByHost ? "hostEnableVideo" : "hostDisableVideo"), !tile.videoBlockedByHost);
 }
 function createVideoTile(userId, username, isLocal = false, participant = {}) {
   const root = document.createElement("div"); root.className = "video-tile" + (isLocal ? " local-video-tile" : "");
@@ -84,11 +98,18 @@ async function handleSignal(fromUserId, signal) {
 }
 function handleCallJoined({ participants, selfUserId }) {
   inCall = true; $("callStatus").textContent = callText("callConnected"); updateCallControls();
-  participants.forEach(participant => { if (participant.userId !== selfUserId) ensurePeer(participant); });
+  participants.forEach(participant => {
+    memberMediaStates.set(participant.userId, { audioEnabled: participant.audioEnabled === true, videoEnabled: participant.videoEnabled === true, inCall: true });
+    if (participant.userId !== selfUserId) ensurePeer(participant);
+  });
+  renderMembersFromMediaState?.();
 }
 async function joinCall() { if (!socket?.connected || inCall) return; $("callStatus").textContent = callText("callReady"); socket.emit("call:join"); }
 async function leaveCall() {
-  if (!inCall) return; socket.emit("call:leave");
+  if (!inCall) return;
+  memberMediaStates.delete(currentUser.id);
+  renderMembersFromMediaState?.();
+  socket.emit("call:leave");
   peerConnections.forEach(state => state.pc.close()); peerConnections.clear();
   remoteTiles.forEach(tile => tile.root.remove()); remoteTiles.clear();
   if (localStream) localStream.getTracks().forEach(track => track.stop());
