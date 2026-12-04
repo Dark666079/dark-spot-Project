@@ -5,7 +5,9 @@ function showChat(user) {
   $("currentUser").textContent = user.username + " · " + user.role;
   $("ownerRequestsPanel").hidden = user.role !== "owner";
   $("ownerInvitationsPanel").hidden = user.role !== "owner";
+  $("adminUsersPanel").hidden = !["owner", "admin"].includes(user.role);
   if (user.role === "owner") { loadOwnerRequests(); loadOwnerInvitations(); }
+  if (["owner", "admin"].includes(user.role)) loadOwnerUsers();
   loadMessages();
   connectSocket();
 }
