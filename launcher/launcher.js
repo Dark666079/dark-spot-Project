@@ -247,8 +247,7 @@ const server = http.createServer((req, res) => {
           const username=String(input.username||"").trim(),password=String(input.password||"");
           const owner=db.prepare("SELECT id,username,password_hash,role,suspended_at,totp_enabled,totp_secret_enc,totp_last_step,totp_recovery_hashes FROM users WHERE username=? COLLATE NOCASE").get(username);
           valid=Boolean(owner&&owner.role==="owner"&&!owner.suspended_at&&await bcrypt.compare(password,owner.password_hash));
-          if(valid&&!owner.totp_enabled)return send(res,403,{error:"TWO_FACTOR_SETUP_REQUIRED",message:"ابتدا ورود دومرحله‌ای را در سایت اصلی فعال کن."});
-          if(valid){
+          if(valid&&owner.totp_enabled){
             let secret;
             try{secret=decryptSecret(owner.totp_secret_enc,process.env.SESSION_SECRET||"");}
             catch{return send(res,500,{error:"TWO_FACTOR_SECRET_ERROR"});}
@@ -264,7 +263,7 @@ const server = http.createServer((req, res) => {
           }
         }
         if(!valid)return send(res,401,{error:"INVALID_OWNER_CREDENTIALS",message:"نام کاربری، رمز عبور یا کد دومرحله‌ای درست نیست."});
-        const key=crypto.randomBytes(32).toString("hex");browserSessions.set(key,{createdAt:Date.now(),lastSeen:Date.now()});setSessionCookie(res,key);return send(res,200,{ok:true});
+        const key=crypto.randomBytes(32).toString("hex");browserSessions.set(key,{createdAt:Date.now(),lastSeen:Date.now()});setSessionCookie(res,key);return send(res,200,{ok:true,twoFactorSetupRequired:ownerCount()>0&&!db.prepare("SELECT totp_enabled FROM users WHERE role='owner'").get()?.totp_enabled});
       }catch(error){console.error("Control login failed:",error.message);return send(res,500,{error:"LOGIN_FAILED"});}
     });return;
   }
