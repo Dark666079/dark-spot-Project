@@ -39,7 +39,11 @@ db.exec(`
     username TEXT NOT NULL,
     body TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    edited_at TEXT
+    edited_at TEXT,
+    media_file TEXT,
+    media_name TEXT,
+    media_mime TEXT,
+    media_size INTEGER
   );
   CREATE TABLE IF NOT EXISTS account_change_requests (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -68,9 +72,11 @@ db.exec(`
 `);
 
 const messageColumns = db.prepare("PRAGMA table_info(messages)").all();
-if (!messageColumns.some((column) => column.name === "edited_at")) {
-  db.exec("ALTER TABLE messages ADD COLUMN edited_at TEXT");
-}
+if (!messageColumns.some((column) => column.name === "edited_at")) db.exec("ALTER TABLE messages ADD COLUMN edited_at TEXT");
+if (!messageColumns.some((column) => column.name === "media_file")) db.exec("ALTER TABLE messages ADD COLUMN media_file TEXT");
+if (!messageColumns.some((column) => column.name === "media_name")) db.exec("ALTER TABLE messages ADD COLUMN media_name TEXT");
+if (!messageColumns.some((column) => column.name === "media_mime")) db.exec("ALTER TABLE messages ADD COLUMN media_mime TEXT");
+if (!messageColumns.some((column) => column.name === "media_size")) db.exec("ALTER TABLE messages ADD COLUMN media_size INTEGER");
 
 const userColumns = db.prepare("PRAGMA table_info(users)").all();
 if (!userColumns.some((column) => column.name === "auth_version")) {
