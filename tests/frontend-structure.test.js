@@ -77,3 +77,16 @@ test("the owner control panel remains a local website without a desktop-app buil
   assert.ok(fs.existsSync(path.join(root, "Dark-Spot-Control.bat")));
   assert.ok(!fs.existsSync(path.join(root, "launcher", "windows", "DarkSpotControl.csproj")));
 });
+
+test("Owner and Admin have a dedicated member-management panel", () => {
+  assert.match(html, /id="adminUsersPanel" hidden/);
+  assert.match(html, /id="createMemberForm"/);
+  assert.match(html, /id="adminUsers"/);
+  const account = read("client/js/account.js");
+  assert.match(account, /async function loadOwnerUsers\(\)/);
+  assert.match(account, /\/api\/users\/\s*\+\s*user\.id\s*\+\s*"\/suspension"/);
+  const server = read("server/server.js");
+  assert.match(server, /app\.post\("\/api\/users", requireAuth, requireAdmin/);
+  assert.match(server, /app\.patch\("\/api\/users\/:id\/suspension", requireAuth, requireAdmin/);
+  assert.match(server, /auth_version = auth_version \+ 1 WHERE id = \?/);
+});
