@@ -165,6 +165,13 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   });
   assert.equal(setupKeyRejected.status, 401, "first-owner setup key must stop working after Owner creation");
 
+  const missingOtp = await fetch(base + "/control/login", {
+    method: "POST",
+    headers: { Origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123" })
+  });
+  assert.equal(missingOtp.status, 401, "Owner password alone must not unlock the local controller");
+
   const ownerLogin = await fetch(base + "/control/login", {
     method: "POST",
     headers: { Origin: base, "content-type": "application/json" },
