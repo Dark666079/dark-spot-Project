@@ -97,6 +97,11 @@ function startServer() {
       cwd: ROOT,
       env: {
         ...process.env,
+        // The public tunnel must reach only the main site, never the local controller.
+        // Loopback binding prevents direct LAN access; production enables Secure cookies
+        // and trusted proxy handling for Cloudflare's HTTPS edge.
+        HOST: "127.0.0.1",
+        NODE_ENV: "production",
         DARKSPOT_LAUNCHER_URL: `http://${HOST}:${PORT}`,
         DARKSPOT_LAUNCHER_TOKEN: token
       },
