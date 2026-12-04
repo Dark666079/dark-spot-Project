@@ -97,7 +97,7 @@ async function refresh(){
 async function act(action){
   if(busy)return;
   busy=true;startButton.disabled=true;stopButton.disabled=true;tunnelStartButton.disabled=true;tunnelStopButton.disabled=true;
-  message.textContent=action==="start"?"در حال راه‌اندازی سرور...":action==="stop"?"در حال خاموش‌کردن سرور...":action==="tunnel/start"?"در حال فعال‌کردن لینک عمومی...":"در حال غیرفعال‌کردن لینک عمومی...";
+  message.textContent=action==="start"?"در حال راه‌اندازی سرور و لینک عمومی...":action==="stop"?"در حال خاموش‌کردن سرور...":action==="tunnel/start"?"در حال فعال‌کردن لینک عمومی...":"در حال غیرفعال‌کردن لینک عمومی...";
   try{
     const response=await fetch("/control/"+action,{method:"POST",headers:{"x-launcher-token":key},cache:"no-store"});
     const data=await response.json().catch(()=>({}));
@@ -186,6 +186,32 @@ function stopTunnel() {
     const timer=setTimeout(()=>{if(proc.exitCode===null && proc.signalCode===null)proc.kill("SIGKILL");setTimeout(()=>finish(true),300);},STOP_TIMEOUT_MS);timer.unref();
   }).finally(()=>{tunnelStopPromise=null;});
   return tunnelStopPromise;
+}
+
+async function startServerAndTunnel() {
+  const serverResult = await startServer();
+  if (!serverResult.ok) return serverResult;
+
+  // The public link is part of the normal startup flow: never report a
+  // complete startup until Cloudflare has at least been attempted.
+  const tunnelResult = await startTunnel();
+  if (tunnelResult.ok) {
+    return {
+      ...serverResult,
+      tunnelStarted: true,
+      tunnelUrl: tunnelResult.url || tunnelUrl,
+      message: "سرور Dark-Spot و لینک عمومی با موفقیت فعال شدند."
+    };
+  }
+
+  // Keep the local server running so the owner can inspect the tunnel error
+  // and retry without losing the local session.
+  return {
+    ...serverResult,
+    tunnelStarted: false,
+    tunnelError: tunnelResult.message,
+    message: "سرور روشن شد، اما لینک عمومی فعال نشد: " + tunnelResult.message
+  };
 }
 
 function startServer() {
@@ -327,7 +353,7 @@ const server = http.createServer((req, res) => {
   }
   if (req.method === "POST" && ["/control/start","/control/stop","/control/tunnel/start","/control/tunnel/stop"].includes(req.url)) {
     if (!authorized(req)) return send(res, 403, { error: "INVALID_CONTROL_TOKEN" });
-    const operations = {"/control/start":startServer,"/control/stop":stopServer,"/control/tunnel/start":startTunnel,"/control/tunnel/stop":stopTunnel};
+    const operations = {"/control/start":startServerAndTunnel,"/control/stop":stopServer,"/control/tunnel/start":startTunnel,"/control/tunnel/stop":stopTunnel};
     operations[req.url]().then((result) => send(res, result.ok ? 200 : 500, result)).catch((error) => send(res, 500, { error: "CONTROL_FAILED", message: error.message }));
     return;
   }
