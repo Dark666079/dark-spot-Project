@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/mvp-foundation
+      - work/frontend-modularization
   pull_request:
     branches:
       - main
