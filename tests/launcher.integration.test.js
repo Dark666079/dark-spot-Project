@@ -110,6 +110,17 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   });
   assert.equal(appStatus.name, "Dark-Spot");
 
+  const ownerSetup = await fetch(appBase + "/api/setup", {
+    method: "POST",
+    headers: { Origin: appBase, "content-type": "application/json" },
+    body: JSON.stringify({
+      setupToken: "launcher-test-owner-setup-token-long-enough-123456",
+      username: "control-owner",
+      password: "control-owner-password-123"
+    })
+  });
+  assert.equal(ownerSetup.status, 201, output);
+
   const runningStatus = await fetch(base + "/control/status", { headers });
   assert.equal((await runningStatus.json()).running, true);
 
@@ -129,5 +140,30 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   assert.equal(logout.status, 200);
   const afterLogout = await fetch(base + "/control/status", { headers });
   assert.equal(afterLogout.status, 401);
+
+  const setupKeyRejected = await fetch(base + "/control/login", {
+    method: "POST",
+    headers: { Origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ setupToken: "launcher-test-owner-setup-token-long-enough-123456" })
+  });
+  assert.equal(setupKeyRejected.status, 401, "first-owner setup key must stop working after Owner creation");
+
+  const ownerLogin = await fetch(base + "/control/login", {
+    method: "POST",
+    headers: { Origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ username: "control-owner", password: "control-owner-password-123" })
+  });
+  assert.equal(ownerLogin.status, 200, output);
+  const ownerCookie = (ownerLogin.headers.get("set-cookie") || "").split(";")[0];
+  const ownerHeaders = { Origin: base, Cookie: ownerCookie, "content-type": "application/json" };
+  const ownerStatus = await fetch(base + "/control/status", { headers: ownerHeaders });
+  assert.equal(ownerStatus.status, 200);
+
+  const secondStart = await fetch(base + "/control/start", { method: "POST", headers: ownerHeaders, body: "{}" });
+  assert.equal(secondStart.status, 200, output);
+  const secondStop = await fetch(base + "/control/stop", { method: "POST", headers: ownerHeaders, body: "{}" });
+  assert.equal(secondStop.status, 200);
+  const ownerLogout = await fetch(base + "/control/logout", { method: "POST", headers: ownerHeaders, body: "{}" });
+  assert.equal(ownerLogout.status, 200);
   await assert.rejects(() => fetch(appBase + "/api/status"));
 });
