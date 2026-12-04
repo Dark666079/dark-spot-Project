@@ -18,6 +18,11 @@ db.exec(`
     role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','admin','member')),
     auth_version INTEGER NOT NULL DEFAULT 0,
     suspended_at TEXT,
+    totp_secret_enc TEXT,
+    totp_pending_secret_enc TEXT,
+    totp_enabled INTEGER NOT NULL DEFAULT 0,
+    totp_last_step INTEGER NOT NULL DEFAULT -1,
+    totp_recovery_hashes TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
   CREATE TABLE IF NOT EXISTS sessions (
@@ -72,5 +77,10 @@ if (!userColumns.some((column) => column.name === "auth_version")) {
 if (!userColumns.some((column) => column.name === "suspended_at")) {
   db.exec("ALTER TABLE users ADD COLUMN suspended_at TEXT");
 }
+if (!userColumns.some((column) => column.name === "totp_secret_enc")) db.exec("ALTER TABLE users ADD COLUMN totp_secret_enc TEXT");
+if (!userColumns.some((column) => column.name === "totp_pending_secret_enc")) db.exec("ALTER TABLE users ADD COLUMN totp_pending_secret_enc TEXT");
+if (!userColumns.some((column) => column.name === "totp_enabled")) db.exec("ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0");
+if (!userColumns.some((column) => column.name === "totp_last_step")) db.exec("ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT -1");
+if (!userColumns.some((column) => column.name === "totp_recovery_hashes")) db.exec("ALTER TABLE users ADD COLUMN totp_recovery_hashes TEXT NOT NULL DEFAULT '[]'");
 
 module.exports = db;
