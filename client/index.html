@@ -71,7 +71,7 @@
 
         <div class="messages-heading"><h2 data-i18n="messagesTitle">پیام‌های اتاق</h2><span data-i18n="latestMessages">آخرین پیام‌ها</span></div>
         <div id="messages" class="messages" aria-live="polite"></div>
-        <form id="messageForm" class="message-form"><span class="composer-icon">☺</span><input id="messageInput" maxlength="2000" autocomplete="off" placeholder="پیامت را بنویس..." data-i18n-placeholder="messagePlaceholder" required><button class="primary send-button" type="submit" aria-label="Send" data-i18n="send">ارسال</button></form>
+        <form id="messageForm" class="message-form"><button id="mediaAttachButton" class="attachment-button" type="button" aria-label="افزودن رسانه" title="افزودن رسانه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 12.5 7.1-7.1a4 4 0 0 1 5.7 5.7l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2"></path></svg></button><input id="mediaFileInput" class="sr-only" type="file" accept="image/*,video/*,audio/*" multiple><input id="messageInput" maxlength="2000" autocomplete="off" placeholder="پیامت را بنویس..." data-i18n-placeholder="messagePlaceholder"><button class="primary send-button" type="submit" aria-label="Send" data-i18n="send">ارسال</button></form>
 
         <details id="managementTools" class="management-tools">
           <summary data-i18n="managementTitle">مدیریت حساب و سرور</summary>
