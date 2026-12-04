@@ -55,7 +55,7 @@ The Owner control website is a separate local web page, not a desktop app:
 - On any platform, after dependencies and private environment variables are configured, run `npm run launcher`.
 - Open http://127.0.0.1:4317. Use the page's Start and Stop controls.
 - The controller binds only to `127.0.0.1`; it is not exposed to friends or the public internet.
-- Keep the launcher process running while the server is active. Closing the launcher stops the server. When the authenticated Owner logs out, the server is stopped while the control website remains available.
+- Keep the launcher process running while the server is active. The control page requires the Owner username/password after the first Owner has been created. Before that first account exists, the one-time setup key in `OWNER-SETUP-KEY.txt` can unlock the controller; this key is no longer accepted after Owner creation.\n- The browser session uses an HTTP-only, SameSite cookie; the internal process-control token is never sent to browser JavaScript. Mutating requests are same-origin checked, and the control session expires after 30 seconds without a browser heartbeat. Closing the control page therefore stops the server after the heartbeat timeout; closing the launcher or logging out the Owner also stops it.
 
 The control page is intentionally separate from the main Dark-Spot website. Do not expose it through a public tunnel or reverse proxy.
 
