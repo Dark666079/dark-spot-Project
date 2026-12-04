@@ -24,11 +24,11 @@
         <label for="password" data-i18n="password">رمز عبور</label>
         <input id="password" name="password" type="password" minlength="8" autocomplete="current-password" required>
         <button id="togglePassword" class="password-visibility-toggle" type="button" aria-label="نمایش رمز عبور" aria-pressed="false" title="نمایش رمز عبور">نمایش</button>
-        <div id="invitationField"><label for="invitationCode" data-i18n="invitationCode">کد دعوت</label><input id="invitationCode" autocomplete="off"></div>
+        <div id="invitationField" hidden><label for="invitationCode" data-i18n="invitationCode">کد دعوت</label><input id="invitationCode" autocomplete="off"></div>
         <div id="setupField" hidden><label for="setupToken" data-i18n="setupToken">کلید راه‌اندازی مالک</label><input id="setupToken" type="password" autocomplete="off"></div>
         <div class="actions">
           <button class="primary" id="loginButton" type="button" data-i18n="login" aria-label="ورود">ورود</button>
-          <button class="secondary" id="registerButton" type="button" data-i18n="register">ساخت حساب</button>
+          <button class="secondary" id="registerButton" type="button" data-i18n="register" aria-label="نمایش فرم ساخت حساب">ساخت حساب</button>
         </div>
       </form>
       <p id="authError" class="error" role="alert"></p>
