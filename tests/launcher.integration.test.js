@@ -128,7 +128,9 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
     body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123" })
   });
   assert.equal(bootstrapOwnerLogin.status, 200, "Owner must be able to enter the local controller to start the site and enroll 2FA");
-  assert.equal((await bootstrapOwnerLogin.json()).twoFactorSetupRequired, true);
+  const launcherLoginData = await bootstrapOwnerLogin.json();
+  assert.equal(launcherLoginData.ok, true);
+  assert.equal(Object.hasOwn(launcherLoginData, "twoFactorSetupRequired"), false, "launcher login must not require or expose a 2FA enrollment step");
 
   const ownerCookieForSetup = (ownerSetup.headers.get("set-cookie") || "").split(";")[0];
   const twoFactorStart = await fetch(appBase + "/api/2fa/setup", {
