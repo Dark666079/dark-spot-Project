@@ -1,6 +1,7 @@
 let language = "fa";
 let authMode = "login";
 let currentUser = null;
+const avatarPresetNames = ["shadow","nova","raven","phoenix","zero","crimson"];
 let socket = null;
 let ownerSetupMode = false;
 let inCall = false;
