@@ -1,3 +1,30 @@
+function updateRecoveryFields() {
+  const isUsername = $("recoveryType").value === "username";
+  $("recoveryNewUsernameField").hidden = !isUsername;
+  $("recoveryNewUsername").required = isUsername;
+  $("recoveryNewPasswordField").hidden = isUsername;
+  $("recoveryNewPassword").required = !isUsername;
+}
+$("recoveryType").addEventListener("change", updateRecoveryFields);
+updateRecoveryFields();
+
+$("recoveryRequestForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const type = $("recoveryType").value;
+  const payload = { username: $("recoveryUsername").value.trim(), type };
+  if (type === "username") payload.newUsername = $("recoveryNewUsername").value.trim();
+  else payload.newPassword = $("recoveryNewPassword").value;
+  $("recoveryRequestStatus").textContent = "";
+  try {
+    await api("/api/account-recovery-requests", { method:"POST", body:JSON.stringify(payload) });
+    $("recoveryRequestStatus").textContent = translations[language].recoveryRequestSent;
+    $("recoveryRequestForm").reset();
+    updateRecoveryFields();
+  } catch (error) {
+    $("recoveryRequestStatus").textContent = errorText(error.message);
+  }
+});
+
 $("changeType").addEventListener("change", () => {
   const isUsername = $("changeType").value === "username";
   $("newUsername").disabled = !isUsername; $("newUsername").required = isUsername;
@@ -69,7 +96,7 @@ async function loadOwnerRequests() {
     requests.forEach((r) => {
       const item = document.createElement("div"); item.className = "request-item";
       const label = document.createElement("span");
-      label.textContent = r.username + " · " + (r.type === "username" ? "Username → " + r.proposedUsername : "Password change");
+      label.textContent = r.username + " · " + (r.type === "username" ? translations[language].changeUsername + " → " + r.proposedUsername : translations[language].changePassword) + (r.recovery ? " · " + translations[language].recoveryRequest : "");
       const yes = document.createElement("button"); yes.className = "primary"; yes.textContent = translations[language].approve;
       yes.addEventListener("click", () => decideRequest(r.id, "approve"));
       const no = document.createElement("button"); no.className = "quiet-button"; no.textContent = translations[language].reject;
