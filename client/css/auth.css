@@ -262,3 +262,154 @@ body:has(#authPanel:not([hidden])) #authError {
     width: 50%;
   }
 }
+
+
+/* Mobile portrait login: retain the artwork but use a real, readable form instead of scaled hotspots. */
+@media(max-width:600px) and (orientation:portrait){
+  body:has(#authPanel:not([hidden])){
+    overflow:auto;
+    min-height:100svh;
+  }
+  body:has(#authPanel:not([hidden])) .shell{
+    width:100%;
+    min-height:100svh;
+    height:auto;
+    display:flex;
+    padding:0;
+  }
+  body:has(#authPanel:not([hidden])) .auth-panel{
+    position:relative;
+    inset:auto;
+    transform:none;
+    width:100%;
+    min-height:100svh;
+    height:auto;
+    aspect-ratio:auto;
+    margin:0;
+    padding:clamp(28px,6vh,52px) 22px 26px;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    overflow:visible;
+    background:
+      linear-gradient(180deg,#05030622 0%,#08050966 34%,#080509f2 63%,#080509 100%),
+      url("/IMG_20261125_032835_749.jpg") center 28% / cover no-repeat;
+  }
+  body:has(#authPanel:not([hidden])) .auth-panel>.eyebrow,
+  body:has(#authPanel:not([hidden])) .auth-panel>h1,
+  body:has(#authPanel:not([hidden])) .auth-panel>.muted,
+  body:has(#authPanel:not([hidden])) .auth-panel>.hint,
+  body:has(#authPanel:not([hidden])) #authForm>label{
+    display:block;
+  }
+  body:has(#authPanel:not([hidden])) .auth-panel>.eyebrow{
+    margin:0 0 7px;
+    font-size:10px;
+    letter-spacing:2.4px;
+  }
+  body:has(#authPanel:not([hidden])) .auth-panel>h1{
+    font-size:clamp(21px,6vw,27px);
+    line-height:1.45;
+    margin:0 0 5px;
+  }
+  body:has(#authPanel:not([hidden])) .auth-panel>.muted{
+    margin:0;
+    line-height:1.8;
+  }
+  body:has(#authPanel:not([hidden])) #authForm{
+    display:grid;
+    gap:8px;
+    margin:20px 0 0;
+  }
+  body:has(#authPanel:not([hidden])) #username,
+  body:has(#authPanel:not([hidden])) #password{
+    position:static;
+    width:100%;
+    height:48px;
+    padding:0 14px;
+    border:1px solid #68404b;
+    border-radius:11px;
+    background:#0b080bdc;
+    color:#fff;
+    font-size:14px;
+  }
+  body:has(#authPanel:not([hidden])) #loginButton,
+  body:has(#authPanel:not([hidden])) #registerButton{
+    position:static;
+    width:auto;
+    height:46px;
+    padding:0 18px;
+    color:#fff;
+    border:1px solid #a93b50;
+    border-radius:11px;
+    background:linear-gradient(180deg,#a9233b,#5d101e);
+    box-shadow:inset 0 1px 0 #ffffff20,0 6px 18px #0008;
+  }
+  body:has(#authPanel:not([hidden])) #registerButton{
+    background:#1b1318;
+    border-color:#59404a;
+    color:#e7dce1;
+  }
+  body:has(#authPanel:not([hidden])) .actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+    margin-top:10px;
+  }
+  body:has(#authPanel:not([hidden])) #togglePassword{
+    position:absolute;
+    left:auto;
+    right:30px;
+    top:auto;
+    bottom:clamp(260px,34vh,330px);
+    width:42px;
+    height:42px;
+    color:transparent;
+  }
+  body:has(#authPanel:not([hidden])) .auth-utility{
+    position:static;
+    inset:auto;
+    z-index:auto;
+    pointer-events:auto;
+    margin-top:12px;
+  }
+  body:has(#authPanel:not([hidden])) #forgotPasswordButton{
+    position:static;
+    width:auto;
+    height:auto;
+    min-width:0;
+    min-height:42px;
+    padding:8px 0;
+    color:#ff9aaa;
+    font-size:12px;
+    text-align:start;
+    background:transparent;
+    border:0;
+  }
+  body:has(#authPanel:not([hidden])) #forgotPasswordHelp:not([hidden]){
+    position:relative;
+    inset:auto;
+    transform:none;
+    width:100%;
+    margin-top:8px;
+  }
+  body:has(#authPanel:not([hidden])) #invitationField,
+  body:has(#authPanel:not([hidden])) #setupField{
+    position:static;
+    width:100%;
+    margin-top:6px;
+  }
+  body:has(#authPanel:not([hidden])) #invitationField input,
+  body:has(#authPanel:not([hidden])) #setupField input{
+    width:100%;
+    height:44px;
+  }
+  body:has(#authPanel:not([hidden])) #authError{
+    position:static;
+    width:100%;
+    margin:8px 0 0;
+  }
+  body:has(#authPanel:not([hidden])) #registrationHint{
+    margin:8px 0 0;
+  }
+}
