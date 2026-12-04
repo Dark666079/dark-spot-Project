@@ -1,0 +1,14 @@
+let language = "fa";
+let currentUser = null;
+let socket = null;
+let ownerSetupMode = false;
+let inCall = false;
+let localStream = null;
+let audioEnabled = false;
+let videoEnabled = false;
+let audioBlockedByHost = false;
+let videoBlockedByHost = false;
+const peerConnections = new Map();
+const remoteTiles = new Map();
+const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+const $ = (id) => document.getElementById(id);
