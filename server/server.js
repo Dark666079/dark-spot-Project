@@ -45,10 +45,69 @@ const sessionMiddleware = session({
 
 registerRealtime({ io, db, sessionMiddleware, maxCallParticipants: MAX_CALL_PARTICIPANTS });
 
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      connectSrc: ["'self'", "ws:", "wss:"],
+      fontSrc: ["'self'", "data:"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+      imgSrc: ["'self'", "data:"],
+      objectSrc: ["'none'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"]
+    }
+  }
+}));
 app.use(express.json({ limit: "20kb" }));
 app.use(sessionMiddleware);
-app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
+app.use("/api", rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: "draft-8",
+  legacyHeaders: false
+}));
+app.use("/api", (req, res, next) => {
+  if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
+  const origin = req.get("origin");
+  const fetchSite = req.get("sec-fetch-site");
+  const expectedOrigin = req.protocol + "://" + req.get("host");
+  if ((origin && origin !== expectedOrigin) || fetchSite === "cross-site") {
+    return res.status(403).json({ error: "CROSS_SITE_REQUEST_BLOCKED" });
+  }
+  next();
+});
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "LOGIN_RATE_LIMITED" }
+});
+const setupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "SETUP_RATE_LIMITED" }
+});
+const registrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "REGISTRATION_RATE_LIMITED" }
+});
+const accountChangeLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "ACCOUNT_CHANGE_RATE_LIMITED" }
+});
 app.use(express.static(CLIENT_DIR));
 app.use("/api", createInvitationRouter({ db, requireAuth, requireOwner, maxUsers: MAX_USERS }));
 
@@ -99,7 +158,7 @@ function createSessionForUser(req, res, user, statusCode = 201) {
 }
 
 // The first owner is bootstrapped only with a local operator-provided secret.
-app.post("/api/setup", async (req, res) => {
+app.post("/api/setup", setupLimiter, async (req, res) => {
   if (OWNER_SETUP_TOKEN.length < 32) return res.status(503).json({ error: "OWNER_SETUP_DISABLED" });
   const suppliedSetupToken = Buffer.from(String(req.body.setupToken || ""));
   const expectedSetupToken = Buffer.from(OWNER_SETUP_TOKEN);
@@ -134,7 +193,7 @@ app.post("/api/setup", async (req, res) => {
   }
 });
 
-app.post("/api/register", async (req, res) => {
+app.post("/api/register", registrationLimiter, async (req, res) => {
   const username = String(req.body.username || "").trim();
   const password = String(req.body.password || "");
   const invitationCode = String(req.body.invitationCode || "").trim();
@@ -196,7 +255,7 @@ app.post("/api/register", async (req, res) => {
   }
 });
 
-app.post("/api/login", async (req, res) => {
+app.post("/api/login", loginLimiter, async (req, res) => {
   const username = String(req.body.username || "").trim();
   const password = String(req.body.password || "");
   const user = db.prepare("SELECT * FROM users WHERE username = ? COLLATE NOCASE").get(username);
@@ -239,7 +298,7 @@ app.get("/api/me", requireAuth, (req, res) => {
 });
 
 
-app.post("/api/account-change-requests", requireAuth, async (req, res) => {
+app.post("/api/account-change-requests", requireAuth, accountChangeLimiter, async (req, res) => {
   const type = req.body.type;
   const currentPassword = String(req.body.currentPassword || "");
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(req.session.user.id);
