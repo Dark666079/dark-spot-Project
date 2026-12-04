@@ -509,12 +509,25 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   });
   assert.equal(memberCannotDeleteMessage.status, 403);
 
+  const restoreAdminRole = await request("/api/users/" + member.id + "/role", {
+    method: "PATCH",
+    headers: { cookie: ownerCookie, "content-type": "application/json" },
+    body: JSON.stringify({ role: "admin" })
+  });
+  assert.equal(restoreAdminRole.status, 200);
+  const adminLoginAfterRestore = await request("/api/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "member_renamed", password: "member-password-456" })
+  });
+  assert.equal(adminLoginAfterRestore.status, 200);
+  const activeAdminCookie = cookieFrom(adminLoginAfterRestore);
+
   const deleteBroadcast = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Message deletion was not broadcast")), 5000);
     socket.once("chat:deleted", (payload) => { clearTimeout(timer); resolve(payload); });
   });
   const adminDelete = await request("/api/messages/" + memberMessage.id, {
-    method: "DELETE", headers: { cookie: adminCookie }
+    method: "DELETE", headers: { cookie: activeAdminCookie }
   });
   assert.equal(adminDelete.status, 200);
   assert.equal((await deleteBroadcast).id, memberMessage.id);
