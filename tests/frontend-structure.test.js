@@ -79,7 +79,7 @@ test("the owner control panel remains a local website without a desktop-app buil
 });
 
 test("Owner and Admin have a dedicated member-management panel", () => {
-  assert.match(html, /id="adminUsersPanel" hidden/);
+  assert.match(html, /id="adminUsersPanel"[^>]*hidden/);
   assert.match(html, /id="createMemberForm"/);
   assert.match(html, /id="adminUsers"/);
   const account = read("client/js/account.js");
