@@ -118,6 +118,13 @@ const accountRecoveryLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "ACCOUNT_RECOVERY_RATE_LIMITED" }
 });
+const mediaUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "MEDIA_UPLOAD_RATE_LIMITED" }
+});
 const memberManagementLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
@@ -541,7 +548,7 @@ const MEDIA_TYPES = {
   "audio/mp4": { ext: ".m4a", signatures: [data => data.length >= 12 && data.subarray(4, 8).toString() === "ftyp"] }
 };
 
-app.post("/api/messages/media", requireAuth, express.raw({ type: () => true, limit: "12mb" }), (req, res) => {
+app.post("/api/messages/media", requireAuth, mediaUploadLimiter, express.raw({ type: () => true, limit: "12mb" }), (req, res) => {
   if (!Buffer.isBuffer(req.body) || req.body.length < 12) return res.status(400).json({ error: "MEDIA_INVALID" });
   const mime = String(req.get("content-type") || "").split(";")[0].toLowerCase();
   const definition = MEDIA_TYPES[mime];
