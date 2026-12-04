@@ -60,3 +60,16 @@ body[dir="ltr"] .chat-panel>.members-sidebar{direction:ltr}
 .message-media{display:block;max-width:min(100%,360px);max-height:300px;margin-top:8px;border-radius:9px;object-fit:contain;background:#08070a}
 .message audio.message-media{width:min(100%,320px);height:42px}
 .message-media-name{display:block;color:#d0b9c1;font-size:10px;margin-top:5px;overflow-wrap:anywhere}
+
+/* Functional emoji picker; horned emblem is the launcher icon. */
+.message-form{position:relative}
+.emoji-button{width:38px;height:38px;flex:none;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:#d9c4cb;cursor:pointer}
+.emoji-button:hover,.emoji-button[aria-expanded="true"]{background:#3a1821;color:#ff526b}
+.emoji-button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.emoji-picker{position:absolute;z-index:20;bottom:calc(100% + 10px);inset-inline-start:5px;width:min(310px,calc(100vw - 42px));max-height:270px;overflow:auto;padding:10px;background:#171216;border:1px solid #63303e;border-radius:13px;box-shadow:0 12px 35px #000b}
+.emoji-picker[hidden]{display:none}
+.emoji-picker-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:#eadde2;font-size:12px}
+.emoji-close{border:0;background:transparent;color:#c9b8bf;font-size:22px;cursor:pointer}
+.emoji-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.emoji-choice{min-width:0;padding:6px 2px;border:0;border-radius:7px;background:transparent;font-size:22px;line-height:1.3;cursor:pointer}
+.emoji-choice:hover,.emoji-choice:focus-visible{background:#4b1825;outline:1px solid #9c344a}
