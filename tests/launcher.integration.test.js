@@ -82,6 +82,19 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   const denied = await fetch(base + "/control/start", { method: "POST", headers: { Origin: base } });
   assert.equal(denied.status, 403);
 
+  const tunnelDenied = await fetch(base + "/control/tunnel/start", {
+    method: "POST",
+    headers: { Origin: base }
+  });
+  assert.equal(tunnelDenied.status, 403);
+
+  const tunnelWithoutServer = await fetch(base + "/control/tunnel/start", {
+    method: "POST",
+    headers
+  });
+  assert.equal(tunnelWithoutServer.status, 500);
+  assert.match((await tunnelWithoutServer.json()).message, /ابتدا سرور/);
+
   const badOrigin = await fetch(base + "/control/start", {
     method: "POST",
     headers: { ...headers, Origin: "http://example.invalid" }
