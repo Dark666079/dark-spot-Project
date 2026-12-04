@@ -4,6 +4,7 @@ const { spawn } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
 const bcrypt = require("bcryptjs");
+const { verifyTotp, decryptSecret, hashRecoveryCode } = require("../server/two-factor");
 const Database = require("better-sqlite3");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -51,7 +52,7 @@ const page = () => `<!doctype html><html lang="fa" dir="rtl"><head>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10131b;color:#f3f5fa;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:18px}main{width:min(100%,460px);background:#1b2130;border:1px solid #30394c;border-radius:18px;padding:25px;box-shadow:0 18px 60px #0005}h1{font-size:23px;margin:0 0 8px}.muted{color:#aeb8ca;font-size:13px;line-height:2}label{display:block;margin:14px 0 6px;font-size:13px;color:#cbd4e4}input{width:100%;padding:13px;border:1px solid #3b465b;border-radius:9px;background:#111722;color:white;font-size:15px}button{border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:bold;cursor:pointer;color:white;width:100%;margin-top:12px}#login{background:#713d55}#start{background:#247b59}#stop{background:#8e3b47}button:disabled{opacity:.4;cursor:not-allowed}.status{margin:22px 0 14px;padding:15px;border-radius:12px;background:#111722;display:flex;justify-content:space-between;align-items:center}.state{display:flex;align-items:center;gap:9px;font-weight:bold}.dot{width:10px;height:10px;border-radius:50%;background:#d6a34c}.dot.on{background:#36c98b}.dot.busy{background:#64a9ed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}#message{min-height:48px;margin-top:16px;padding:10px 12px;border-radius:9px;background:#111722;color:#c4d0e2;font-size:13px;line-height:1.9;white-space:pre-wrap}#details{margin-top:10px;color:#8f9bb0;font-size:11px;direction:ltr;text-align:left;overflow-wrap:anywhere}footer{margin-top:17px;color:#8490a4;font-size:11px;line-height:1.8}.hidden{display:none!important}.hint{margin-top:10px}
 </style></head><body><main><h1>Dark-Spot</h1><div class="muted">پنل کنترل محلی سرور — ورود فقط برای Owner</div>
-<section id="loginPanel"><label for="username">نام کاربری Owner</label><input id="username" autocomplete="username" maxlength="20"><label for="password">رمز عبور Owner</label><input id="password" type="password" autocomplete="current-password">
+<section id="loginPanel"><label for="username">نام کاربری Owner</label><input id="username" autocomplete="username" maxlength="20"><label for="password">رمز عبور Owner</label><input id="password" type="password" autocomplete="current-password"><div id="otpField"><label for="otpCode">کد دومرحله‌ای</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="32"></div>
 <div id="setupFields" class="hidden"><label for="setupToken">کلید راه‌اندازی اولیه</label><input id="setupToken" type="password" autocomplete="off"><p class="muted hint">فقط وقتی هنوز حساب Owner ساخته نشده است. کلید داخل فایل OWNER-SETUP-KEY.txt قرار دارد.</p></div><button id="login" type="button">ورود امن</button></section>
 <section id="controlPanel" class="hidden"><div class="status"><span>وضعیت سرور</span><strong class="state"><i id="dot" class="dot"></i><span id="stateText">در حال بررسی...</span></strong></div><div class="actions"><button id="start" type="button">روشن کردن سرور</button><button id="stop" type="button">خاموش کردن سرور</button></div><button id="logout" type="button">خروج و خاموش‌کردن سرور</button></section>
 <div id="message" role="status" aria-live="polite">این پنل فقط روی همین لپ‌تاپ در دسترس است.</div><div id="details"></div><footer>پنل را باز نگه دار. با بسته‌شدن پنل یا قطع ارتباط بیش از ۳۰ ثانیه، سرور خودکار خاموش می‌شود.</footer></main>
@@ -64,9 +65,9 @@ function showStatus(data){const active=data.running;stateText.textContent=data.s
 async function refresh(){if(!authenticated)return;try{showStatus(await request("/control/status"));}catch(error){if(error.message==="AUTH_REQUIRED"){showLogin();message.textContent="نشست کنترل منقضی شد؛ دوباره وارد شو.";}else message.textContent="ارتباط با پنل قطع شده است: "+error.message;}}
 async function heartbeat(){if(!authenticated)return;try{await request("/control/heartbeat",{method:"POST",body:"{}"});}catch(_){showLogin();}}
 async function act(action){if(busy)return;busy=true;startButton.disabled=true;stopButton.disabled=true;message.textContent=action==="start"?"در حال راه‌اندازی سرور...":"در حال خاموش‌کردن سرور...";try{const data=await request("/control/"+action,{method:"POST",body:"{}"});message.textContent=data.message||"عملیات انجام شد.";}catch(error){message.textContent="خطا: "+error.message;}finally{busy=false;await refresh();}}
-loginButton.addEventListener("click",async()=>{loginButton.disabled=true;message.textContent="در حال بررسی اطلاعات ورود...";try{await request("/control/login",{method:"POST",body:JSON.stringify({username:document.getElementById("username").value,password:document.getElementById("password").value,setupToken:document.getElementById("setupToken").value})});document.getElementById("password").value="";document.getElementById("setupToken").value="";showControl();await refresh();}catch(error){message.textContent="ورود ناموفق: "+error.message;}finally{loginButton.disabled=false;}});
+loginButton.addEventListener("click",async()=>{loginButton.disabled=true;message.textContent="در حال بررسی اطلاعات ورود...";try{await request("/control/login",{method:"POST",body:JSON.stringify({username:document.getElementById("username").value,password:document.getElementById("password").value,setupToken:document.getElementById("setupToken").value,code:document.getElementById("otpCode").value.trim()})});document.getElementById("password").value="";document.getElementById("setupToken").value="";document.getElementById("otpCode").value="";showControl();await refresh();}catch(error){message.textContent="ورود ناموفق: "+error.message;}finally{loginButton.disabled=false;}});
 startButton.addEventListener("click",()=>act("start"));stopButton.addEventListener("click",()=>act("stop"));document.getElementById("logout").addEventListener("click",async()=>{try{await request("/control/logout",{method:"POST",body:"{}"});message.textContent="از پنل خارج شدی و سرور خاموش شد.";}catch(error){message.textContent=error.message;}showLogin();});
-async function initialize(){try{const data=await request("/control/session");if(data.authenticated){showControl();await refresh();}else{showLogin();document.getElementById("setupFields").classList.toggle("hidden",!data.needsSetup);}}catch(_){showLogin();}}
+async function initialize(){try{const data=await request("/control/session");if(data.authenticated){showControl();await refresh();}else{showLogin();document.getElementById("setupFields").classList.toggle("hidden",!data.needsSetup);document.getElementById("otpField").classList.toggle("hidden",data.needsSetup);}}catch(_){showLogin();}}
 initialize();setInterval(()=>{refresh();heartbeat();},5000);window.addEventListener("pagehide",()=>{if(authenticated)fetch("/control/heartbeat",{method:"POST",keepalive:true,credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({closing:true})}).catch(()=>{});});
 </script></body></html>`;
 
@@ -242,8 +243,27 @@ const server = http.createServer((req, res) => {
       try{
         let valid=false;
         if(ownerCount()===0){const setupKey=process.env.OWNER_SETUP_TOKEN||"";valid=setupKey.length>=32&&safeEqual(input.setupToken,setupKey);}
-        else{const username=String(input.username||"").trim(),password=String(input.password||"");const owner=db.prepare("SELECT username,password_hash,role,suspended_at FROM users WHERE username=? COLLATE NOCASE").get(username);valid=Boolean(owner&&owner.role==="owner"&&!owner.suspended_at&&await bcrypt.compare(password,owner.password_hash));}
-        if(!valid)return send(res,401,{error:"INVALID_OWNER_CREDENTIALS"});
+        else{
+          const username=String(input.username||"").trim(),password=String(input.password||"");
+          const owner=db.prepare("SELECT id,username,password_hash,role,suspended_at,totp_enabled,totp_secret_enc,totp_last_step,totp_recovery_hashes FROM users WHERE username=? COLLATE NOCASE").get(username);
+          valid=Boolean(owner&&owner.role==="owner"&&!owner.suspended_at&&await bcrypt.compare(password,owner.password_hash));
+          if(valid&&!owner.totp_enabled)return send(res,403,{error:"TWO_FACTOR_SETUP_REQUIRED",message:"ابتدا ورود دومرحله‌ای را در سایت اصلی فعال کن."});
+          if(valid){
+            let secret;
+            try{secret=decryptSecret(owner.totp_secret_enc,process.env.SESSION_SECRET||"");}
+            catch{return send(res,500,{error:"TWO_FACTOR_SECRET_ERROR"});}
+            const acceptedStep=verifyTotp(secret,input.code,Date.now(),owner.totp_last_step);
+            if(acceptedStep!==null)db.prepare("UPDATE users SET totp_last_step=? WHERE id=?").run(acceptedStep,owner.id);
+            else{
+              let hashes=[];try{hashes=JSON.parse(owner.totp_recovery_hashes||"[]");}catch{}
+              const candidate=hashRecoveryCode(input.code,process.env.SESSION_SECRET||"");
+              const index=hashes.findIndex(hash=>{const a=Buffer.from(String(hash)),b=Buffer.from(candidate);return a.length===b.length&&crypto.timingSafeEqual(a,b);});
+              if(index<0)valid=false;
+              else{hashes.splice(index,1);db.prepare("UPDATE users SET totp_recovery_hashes=? WHERE id=?").run(JSON.stringify(hashes),owner.id);}
+            }
+          }
+        }
+        if(!valid)return send(res,401,{error:"INVALID_OWNER_CREDENTIALS",message:"نام کاربری، رمز عبور یا کد دومرحله‌ای درست نیست."});
         const key=crypto.randomBytes(32).toString("hex");browserSessions.set(key,{createdAt:Date.now(),lastSeen:Date.now()});setSessionCookie(res,key);return send(res,200,{ok:true});
       }catch(error){console.error("Control login failed:",error.message);return send(res,500,{error:"LOGIN_FAILED"});}
     });return;
