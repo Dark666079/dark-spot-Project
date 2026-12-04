@@ -1,5 +1,6 @@
 function showChat(user) {
   currentUser = user;
+  initializeChatOutbox();
   $("authPanel").hidden = true;
   $("chatPanel").hidden = false;
   $("currentUser").textContent = user.username + " · " + user.role;
