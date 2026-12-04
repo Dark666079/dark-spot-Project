@@ -84,6 +84,19 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
 
   const statusResponse = await request("/api/status");
   assert.equal(statusResponse.status, 200);
+  const contentSecurityPolicy = statusResponse.headers.get("content-security-policy") || "";
+  assert.match(contentSecurityPolicy, /default-src 'self'/);
+  assert.match(contentSecurityPolicy, /frame-ancestors 'none'/);
+  assert.match(contentSecurityPolicy, /object-src 'none'/);
+
+  const crossSiteSetup = await request("/api/setup", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "https://untrusted.example" },
+    body: JSON.stringify({ username: "blocked_owner", password: "owner-password-123", setupToken: "test-owner-setup-token-very-long" })
+  });
+  assert.equal(crossSiteSetup.status, 403);
+  assert.equal((await crossSiteSetup.json()).error, "CROSS_SITE_REQUEST_BLOCKED");
+
   const status = await statusResponse.json();
   assert.equal(status.maxUsers, 6);
   assert.equal(status.maxCallParticipants, 6);
