@@ -10,6 +10,7 @@ function showChat(user) {
   if (["owner", "admin"].includes(user.role)) loadOwnerUsers();
   loadMessages();
   loadMembers();
+  if (typeof loadProfile === "function") loadProfile();
   connectSocket();
 }
 let cachedMembers = [];
@@ -22,9 +23,9 @@ function renderMembers(members, onlineIds = []) {
   root.replaceChildren();
   const online = new Set(onlineIds);
   members.forEach((member) => {
-    const row = document.createElement("div"); row.className = "member-row";
+    const row = document.createElement("div"); row.className = "member-row"; row.dataset.memberId = member.id;
     const avatar = document.createElement("span"); avatar.className = "member-avatar";
-    avatar.textContent = member.username.slice(0, 1).toUpperCase();
+    applyAvatar(avatar, member.avatarPreset || "shadow", member.avatarUrl, member.username);
     const info = document.createElement("span"); info.className = "member-info";
     const name = document.createElement("strong"); name.textContent = member.username;
     const role = document.createElement("small");
