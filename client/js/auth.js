@@ -121,6 +121,12 @@ async function configureRegistration() {
   }
 }
 
+$("forgotPasswordButton").addEventListener("click", () => {
+  const panel = $("forgotPasswordHelp");
+  panel.hidden = !panel.hidden;
+  $("forgotPasswordButton").setAttribute("aria-expanded", String(!panel.hidden));
+});
+
 $("authForm").addEventListener("submit", (event) => {
   event.preventDefault();
   authenticate(authMode);
