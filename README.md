@@ -78,6 +78,10 @@ WebRTC currently uses a public STUN server only. Some network/NAT combinations r
 
 These are baseline safeguards, not a claim that the system has undergone a professional security audit. A production TURN relay and a complete public-deployment review are not implemented yet. Two-factor authentication is implemented, but still needs hands-on testing with authenticator apps and a security review before public exposure.
 
+## Network resilience
+
+The planned slow-network and emergency-connectivity architecture is documented in [docs/network-resilience.md](docs/network-resilience.md). The emergency route is conditional on a server and network path that can be reached from all participating providers; it is not available or guaranteed yet.
+
 ## Development checks
 
 ```bash
