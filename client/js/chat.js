@@ -62,12 +62,24 @@ function addMessage(message, beforeNode = null) {
   node.className = "message" + (currentUser && message.userId === currentUser.id ? " mine" : "");
   node.dataset.messageId = message.id;
   const name = document.createElement("strong"); name.textContent = message.username;
-  const body = document.createElement("p"); body.textContent = message.body;
+  if (message.body) { const body = document.createElement("p"); body.textContent = message.body; node.append(name, body); } else node.append(name);
+  if (message.mediaUrl && message.mediaMime) {
+    let media;
+    if (message.mediaMime.startsWith("image/")) {
+      media = document.createElement("img"); media.src = message.mediaUrl; media.alt = message.mediaName || "Shared image"; media.loading = "lazy";
+    } else if (message.mediaMime.startsWith("video/")) {
+      media = document.createElement("video"); media.src = message.mediaUrl; media.controls = true; media.preload = "metadata";
+    } else if (message.mediaMime.startsWith("audio/")) {
+      media = document.createElement("audio"); media.src = message.mediaUrl; media.controls = true; media.preload = "metadata";
+    }
+    if (media) { media.className = "message-media"; node.append(media); }
+    const filename = document.createElement("small"); filename.className = "message-media-name"; filename.textContent = message.mediaName || "Media"; node.append(filename);
+  }
   const time = document.createElement("time");
   const storedTimestamp = String(message.createdAt).replace(" ", "T");
   const isoTimestamp = storedTimestamp.endsWith("Z") ? storedTimestamp : storedTimestamp + "Z";
   time.textContent = new Date(isoTimestamp).toLocaleString(language === "fa" ? "fa-IR" : "en");
-  node.append(name, body, time);
+  node.append(time);
   if (message.editedAt) { const edited = document.createElement("small"); edited.className = "message-edited"; edited.textContent = translations[language].edited; node.append(edited); }
   const actions = document.createElement("div"); actions.className = "message-actions";
   if (currentUser && message.userId === currentUser.id) {
