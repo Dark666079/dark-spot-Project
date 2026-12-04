@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10090d"><title>Dark-Spot | تماس صوتی</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#10090d;color:#f5edf0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#35121f 0,#10090d 62%)}
+main{width:min(100%,520px);border:1px solid #542638;background:#170e13;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0008}
+h1{font-size:23px;margin:0 0 8px;color:#f3dce5}p{color:#c3aeb7;line-height:1.8;font-size:14px}
+label{display:block;margin:16px 0 7px;color:#e5cbd5;font-size:13px}input{width:100%;padding:13px;border:1px solid #573044;border-radius:10px;background:#0e090c;color:white;font-size:16px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:1px solid #71344d;border-radius:10px;background:#67243e;color:white;padding:12px 16px;font-weight:bold;font-size:14px}button:disabled{opacity:.4}button.secondary{background:#21151c}#status{margin-top:16px;padding:12px;border-radius:10px;background:#21151c;color:#e6cbd6;min-height:44px}
+#members{display:grid;gap:8px;margin-top:14px}.member{padding:10px 12px;border:1px solid #422434;border-radius:9px;color:#eadde3}
+small{display:block;color:#9e8993;margin-top:16px;line-height:1.7}
+</style></head>
+<body><main>
+<h1>تماس صوتی Dark-Spot</h1>
+<p>اتاق صوتی گروهی با ظرفیت حداکثر ۶ نفر. نام و کد اتاق را وارد کن و به اتاق بپیوند.</p>
+<label for="name">نام نمایشی</label><input id="name" maxlength="24" autocomplete="nickname" placeholder="مثلاً Dark Traveler">
+<label for="room">کد اتاق</label><input id="room" maxlength="40" value="main-room" autocomplete="off">
+<div class="actions"><button id="join">ورود به تماس</button><button id="mute" class="secondary" disabled>بی‌صدا کردن میکروفن</button><button id="leave" class="secondary" disabled>خروج از تماس</button></div>
+<div id="status" role="status">آماده اتصال</div><div id="members" aria-live="polite"></div>
+<small>برای تماس، اجازهٔ میکروفن لازم است. در صورت محدودیت شبکه ممکن است بدون سرویس TURN ارتباط مستقیم برقرار نشود. صفحه باید از HTTPS یا localhost باز شود.</small>
+</main><script src="/voice.js" defer></script></body></html>
