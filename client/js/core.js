@@ -12,6 +12,7 @@ function setLanguage(next) {
   $("languageButton").textContent = next === "fa" ? "English" : "فارسی";
   if ($("registrationHint")) $("registrationHint").textContent = translations[next][ownerSetupMode ? "setupHint" : "inviteHint"];
   if ($("joinCallButton")) updateCallControls();
+  if (typeof setChatConnectionState === "function") setChatConnectionState(socket?.connected ? "online" : navigator.onLine ? "reconnecting" : "offline");
   if (currentUser && $("chatPanel") && !$("chatPanel").hidden) loadMessages();
 }
 
