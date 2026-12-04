@@ -4,7 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
-const html = fs.readFileSync(path.join(root, "client", "index.html"), "utf8");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const html = read("client/index.html");
 const modules = [
   "translations.js",
   "state.js",
@@ -27,4 +28,35 @@ test("frontend modules exist and are loaded in dependency order", () => {
     assert.ok(fs.existsSync(path.join(root, "client", "js", file)), file + " should exist");
   }
   assert.ok(!fs.existsSync(path.join(root, "client", "app.js")), "the monolithic frontend entrypoint should be removed");
+});
+
+test("styles are separated by responsibility and loaded in order", () => {
+  const entry = read("client/style.css").trim().split(/\r?\n/);
+  assert.deepEqual(entry, [
+    '@import url("./css/base.css");',
+    '@import url("./css/chat.css");',
+    '@import url("./css/auth.css");'
+  ]);
+  for (const file of ["base.css", "chat.css", "auth.css"]) {
+    assert.ok(fs.existsSync(path.join(root, "client", "css", file)), file + " should exist");
+  }
+  assert.ok(!read("client/css/base.css").includes("IMG_20261125_032835_749.jpg"));
+  assert.ok(read("client/css/auth.css").includes('url("/IMG_20261125_032835_749.jpg")'));
+});
+
+test("sign-in and account creation are distinct states", () => {
+  assert.match(html, /id="loginButton" type="button"/);
+  assert.match(html, /id="invitationField" hidden/);
+  const auth = read("client/js/auth.js");
+  assert.match(auth, /function setAuthMode\(mode\)/);
+  assert.match(auth, /authenticate\(authMode\)/);
+  assert.match(auth, /if \(authMode === "register"\) setAuthMode\("login"\)/);
+});
+
+test("account recovery is separate from account creation and explains verification", () => {
+  assert.match(html, /data-i18n="forgotPassword"/);
+  assert.match(html, /id="accountChangeForm"/);
+  const translations = read("client/js/translations.js");
+  assert.match(translations, /forgotPassword:/);
+  assert.match(translations, /recoveryHint:/);
 });
