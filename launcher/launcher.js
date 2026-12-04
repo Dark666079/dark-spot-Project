@@ -135,6 +135,7 @@ function startServer() {
     processChild.once("exit", (code, signal) => {
       lastExit = "code=" + code + (signal ? ", signal=" + signal : "");
       if (child === processChild) child = null;
+      stopTunnel().catch((error) => console.error("Public tunnel shutdown failed:", error.message));
       stopping = false;
       if (!settled) {
         const detail = childOutput.trim().slice(-1800);
@@ -164,7 +165,7 @@ function stopServer() {
   if (stopPromise) return stopPromise;
   const current = child;
   if (!current || current.exitCode !== null) {
-    return Promise.resolve({ ok: true, stopped: false, message: "سرور از قبل خاموش است." });
+    return stopTunnel().then(() => ({ ok: true, stopped: false, message: "سرور از قبل خاموش است؛ تونل عمومی نیز بسته شد." }));
   }
 
   stopping = true;
