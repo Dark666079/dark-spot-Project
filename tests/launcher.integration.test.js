@@ -6,6 +6,7 @@ const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const net = require("node:net");
+const { totpAt } = require("../server/two-factor");
 
 async function getFreePort() {
   const listener = net.createServer();
@@ -121,6 +122,22 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   });
   assert.equal(ownerSetup.status, 201, output);
 
+  const ownerCookieForSetup = (ownerSetup.headers.get("set-cookie") || "").split(";")[0];
+  const twoFactorStart = await fetch(appBase + "/api/2fa/setup", {
+    method: "POST",
+    headers: { Origin: appBase, Cookie: ownerCookieForSetup, "content-type": "application/json" },
+    body: "{}"
+  });
+  assert.equal(twoFactorStart.status, 200, output);
+  const twoFactorData = await twoFactorStart.json();
+  const totpCode = totpAt(twoFactorData.secret, Math.floor(Date.now() / 30000));
+  const twoFactorConfirm = await fetch(appBase + "/api/2fa/confirm", {
+    method: "POST",
+    headers: { Origin: appBase, Cookie: ownerCookieForSetup, "content-type": "application/json" },
+    body: JSON.stringify({ code: totpCode })
+  });
+  assert.equal(twoFactorConfirm.status, 200, output);
+
   const runningStatus = await fetch(base + "/control/status", { headers });
   assert.equal((await runningStatus.json()).running, true);
 
@@ -151,7 +168,7 @@ test("local launcher starts, reports, and stops its server securely", async (t) 
   const ownerLogin = await fetch(base + "/control/login", {
     method: "POST",
     headers: { Origin: base, "content-type": "application/json" },
-    body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123" })
+    body: JSON.stringify({ username: "control_owner", password: "control_owner-password-123", code: totpAt(twoFactorData.secret, Math.floor(Date.now() / 30000)) })
   });
   assert.equal(ownerLogin.status, 200, output);
   const ownerCookie = (ownerLogin.headers.get("set-cookie") || "").split(";")[0];
