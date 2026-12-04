@@ -25,6 +25,7 @@ function createCallSignaling({ io, db, maxParticipants }) {
       participants.delete(userId);
       socket.leave("call-room");
       io.to("call-room").emit("call:participant-left", { userId });
+      io.to("main-room").emit("call:participant-left", { userId });
       io.to("call-room").emit("call:participants", { participants: snapshot() });
     }
     delete socket.data.callUserId;
@@ -62,6 +63,7 @@ function createCallSignaling({ io, db, maxParticipants }) {
       socket.join("call-room");
       socket.emit("call:joined", { participants: snapshot(), selfUserId: current.id });
       socket.to("call-room").emit("call:participant-joined", { participant: publicParticipant(participant) });
+      io.to("main-room").emit("call:participant-joined", { participant: publicParticipant(participant) });
     });
 
     socket.on("call:leave", () => remove(socket));
@@ -72,7 +74,9 @@ function createCallSignaling({ io, db, maxParticipants }) {
       if (!participant || participant.socketId !== socket.id) return;
       participant.audioEnabled = !participant.audioBlockedByHost && state.audioEnabled === true;
       participant.videoEnabled = !participant.videoBlockedByHost && state.videoEnabled === true;
-      io.to("call-room").emit("call:media-state", { userId, audioEnabled: participant.audioEnabled, videoEnabled: participant.videoEnabled, audioBlockedByHost: participant.audioBlockedByHost, videoBlockedByHost: participant.videoBlockedByHost });
+      const mediaState = { userId, audioEnabled: participant.audioEnabled, videoEnabled: participant.videoEnabled, audioBlockedByHost: participant.audioBlockedByHost, videoBlockedByHost: participant.videoBlockedByHost };
+      io.to("call-room").emit("call:media-state", mediaState);
+      io.to("main-room").emit("call:media-state", mediaState);
     });
 
     socket.on("call:moderate-media", (payload = {}) => {
@@ -93,13 +97,15 @@ function createCallSignaling({ io, db, maxParticipants }) {
       target[field] = payload.blocked;
       if (payload.blocked) target[enabledField] = false;
       io.to(target.socketId).emit("call:moderation", { kind, blocked: payload.blocked });
-      io.to("call-room").emit("call:media-state", {
+      const mediaState = {
         userId: targetUserId,
         audioEnabled: target.audioEnabled,
         videoEnabled: target.videoEnabled,
         audioBlockedByHost: target.audioBlockedByHost,
         videoBlockedByHost: target.videoBlockedByHost
-      });
+      };
+      io.to("call-room").emit("call:media-state", mediaState);
+      io.to("main-room").emit("call:media-state", mediaState);
     });
 
     socket.on("call:signal", (payload = {}) => {
