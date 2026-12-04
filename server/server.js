@@ -496,7 +496,7 @@ app.get("/api/messages", requireAuth, (_req, res) => {
   const messages = db.prepare(
     "SELECT id, user_id AS userId, username, body, created_at AS createdAt, edited_at AS editedAt, media_file AS mediaFile, media_name AS mediaName, media_mime AS mediaMime, media_size AS mediaSize FROM messages ORDER BY id DESC LIMIT 100"
   ).all().reverse();
-  res.json({ messages });
+  res.json({ messages: messages.map(message => ({ ...message, mediaUrl: message.mediaFile ? "/media/messages/" + message.mediaFile : null })) });
 });
 
 app.patch("/api/messages/:id", requireAuth, (req, res) => {
