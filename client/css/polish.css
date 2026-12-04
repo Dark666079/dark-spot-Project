@@ -68,3 +68,64 @@ input:focus,select:focus{border-color:#bd4058;box-shadow:0 0 0 3px #c52b4724,0 0
 .management-tools summary{border-radius:8px;transition:background .18s ease,color .18s ease}
 .management-tools summary:hover{background:#21151a;color:#fff}
 .error{color:#ff7184}
+
+/* Refined navigation, message surfaces, and compact controls */
+.nav-link{
+  border:1px solid transparent;
+  border-radius:8px;
+  position:relative;
+}
+.nav-link:hover,.nav-link.active{
+  border-color:#6f2637;
+  background:linear-gradient(100deg,#57101c,#281016);
+  box-shadow:inset 3px 0 0 #d33b53,0 5px 16px #0005;
+}
+.nav-symbol{color:#c8aab4}
+.nav-link.active .nav-symbol{color:#ff8798}
+.conversation-item{border:1px solid transparent;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.conversation-item:hover,.conversation-item.selected{border-color:#71303f;background:linear-gradient(110deg,#45101b,#211015);box-shadow:inset 0 1px 0 #ffffff0a}
+.room-avatar,.conversation-avatar{border:1px solid #a43a4e;box-shadow:inset 0 1px 4px #ffffff20,0 0 14px #9a183022}
+.message{border:1px solid #49343d;background:linear-gradient(145deg,#211b20,#151115);box-shadow:0 5px 18px #0004}
+.message.mine{border-color:#9c3448;background:linear-gradient(135deg,#71182a,#3a101a);box-shadow:inset 0 1px 0 #ffffff10,0 5px 18px #0005}
+.message strong{color:#ff9aaa}
+.message time{color:#c7aeb7}
+.message-form{border-color:#50313d;background:linear-gradient(180deg,#1b1419,#100c10);box-shadow:inset 0 1px 0 #ffffff0b,0 8px 24px #0006}
+.message-form:focus-within{border-color:#a33c52;box-shadow:0 0 0 2px #bd294122,0 8px 24px #0007}
+.send-button{min-width:76px;padding:9px 16px}
+.emoji-button,.attachment-button,.media-toggle-button{
+  border:1px solid #4b333d;
+  background:linear-gradient(180deg,#241a20,#120e12);
+  color:#d7c3ca;
+  box-shadow:inset 0 1px 0 #ffffff0a;
+}
+.emoji-button:hover,.attachment-button:hover,.media-toggle-button:hover:not(:disabled){
+  border-color:#a53c53;background:linear-gradient(180deg,#3b1b27,#211118);color:#fff;
+  box-shadow:0 0 14px #a21c392e;transform:translateY(-1px)
+}
+.emoji-button:active,.attachment-button:active,.media-toggle-button:active:not(:disabled){transform:translateY(1px)}
+.media-toggle-button.media-active{border-color:#d04a62;background:linear-gradient(180deg,#8d1d34,#4c101d);color:#fff;box-shadow:inset 0 1px 0 #ffffff24,0 0 14px #a91c3744}
+.call-panel{border:1px solid #4b303a;background:linear-gradient(145deg,#191217,#0e0b0e);box-shadow:inset 0 1px 0 #ffffff08,0 8px 24px #0005}
+.live-pill{border-color:#4b303a;background:#1a1217}
+.avatar-preset{border-color:#59434c;box-shadow:inset 0 0 12px #000,0 4px 14px #0008;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.avatar-preset:hover{transform:translateY(-2px);border-color:#c24a61;box-shadow:inset 0 0 12px #000,0 0 15px #a31b382e}
+.avatar-preset.selected{outline:2px solid #e34b65;outline-offset:3px;border-color:#f06b80}
+.message-actions button,.host-media-controls button,.request-item button{
+  border:1px solid #563642;background:linear-gradient(180deg,#2c1c23,#171015);color:#e5d6dc;
+}
+.message-actions button:hover,.host-media-controls button:hover,.request-item button:hover{border-color:#a64057;background:#3a1824;color:#fff}
+.danger-button{border-color:#873347!important;background:linear-gradient(180deg,#3a151e,#1c0c11)!important;color:#ff9aa8!important}
+.danger-button:hover{border-color:#d34a62!important;background:linear-gradient(180deg,#5b1727,#2b0d16)!important}
+.emoji-picker{border-color:#754052;background:linear-gradient(145deg,#20151b,#100b0f);box-shadow:0 16px 42px #000c}
+.emoji-close{border:1px solid #51333e;border-radius:7px;padding:2px 8px}
+.emoji-close:hover{background:#451522;color:#fff}
+.server-status{border:1px solid #3b2b32;background:linear-gradient(145deg,#1c151a,#100d10)}
+.member-avatar{border-color:#67404c;box-shadow:inset 0 1px 4px #ffffff10,0 4px 12px #0006}
+.video-tile{border-color:#563642;box-shadow:inset 0 1px 0 #ffffff08,0 5px 16px #0006}
+@media(max-width:760px){
+  .nav-link{border-radius:8px}
+  .nav-link.active{box-shadow:inset 0 -2px 0 #d33b53}
+  .send-button{min-width:62px;padding-inline:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
