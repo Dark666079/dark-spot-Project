@@ -304,7 +304,7 @@ app.post("/api/logout", requireAuth, (req, res) => {
 });
 
 app.get("/api/me", requireAuth, (req, res) => {
-  const user = db.prepare("SELECT id, username, role, auth_version FROM users WHERE id = ?").get(req.session.user.id);
+  const user = db.prepare("SELECT id, username, role, auth_version, avatar_preset, avatar_file FROM users WHERE id = ?").get(req.session.user.id);
   if (!user) return res.status(401).json({ error: "AUTH_REQUIRED" });
   req.session.user = sessionUser(user);
   res.json({ user: publicUser(user) });
