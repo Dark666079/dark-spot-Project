@@ -51,3 +51,12 @@ body[dir="ltr"] .chat-panel>.members-sidebar{direction:ltr}
 .member-avatar{font-size:17px;padding:3px;background-color:#09070b}.profile-avatar{padding:3px;background-color:#09070b}
 .member-avatar.has-image{background:#151015}
 .member-avatar.has-image img{display:block}
+
+/* Chat gallery attachments */
+.attachment-button{width:38px;height:38px;flex:none;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:#c7b9c0;cursor:pointer}
+.attachment-button:hover{background:#3a1821;color:#ff526b}
+.attachment-button:disabled{opacity:.45;cursor:wait}
+.attachment-button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.message-media{display:block;max-width:min(100%,360px);max-height:300px;margin-top:8px;border-radius:9px;object-fit:contain;background:#08070a}
+.message audio.message-media{width:min(100%,320px);height:42px}
+.message-media-name{display:block;color:#d0b9c1;font-size:10px;margin-top:5px;overflow-wrap:anywhere}
