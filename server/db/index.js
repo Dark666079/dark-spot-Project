@@ -43,7 +43,8 @@ db.exec(`
     media_file TEXT,
     media_name TEXT,
     media_mime TEXT,
-    media_size INTEGER
+    media_size INTEGER,
+    client_message_id TEXT
   );
   CREATE TABLE IF NOT EXISTS account_change_requests (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,6 +78,8 @@ if (!messageColumns.some((column) => column.name === "media_file")) db.exec("ALT
 if (!messageColumns.some((column) => column.name === "media_name")) db.exec("ALTER TABLE messages ADD COLUMN media_name TEXT");
 if (!messageColumns.some((column) => column.name === "media_mime")) db.exec("ALTER TABLE messages ADD COLUMN media_mime TEXT");
 if (!messageColumns.some((column) => column.name === "media_size")) db.exec("ALTER TABLE messages ADD COLUMN media_size INTEGER");
+if (!messageColumns.some((column) => column.name === "client_message_id")) db.exec("ALTER TABLE messages ADD COLUMN client_message_id TEXT");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS unique_message_client_id ON messages(user_id, client_message_id) WHERE client_message_id IS NOT NULL");
 
 const userColumns = db.prepare("PRAGMA table_info(users)").all();
 if (!userColumns.some((column) => column.name === "auth_version")) {
