@@ -7,8 +7,8 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
   io.use((socket, next) => {
     const sessionUser = socket.request.session?.user;
     if (!sessionUser) return next(new Error("AUTH_REQUIRED"));
-    const user = db.prepare("SELECT auth_version FROM users WHERE id = ?").get(sessionUser.id);
-    if (!user || user.auth_version !== sessionUser.authVersion) return next(new Error("AUTH_REQUIRED"));
+    const user = db.prepare("SELECT auth_version, suspended_at FROM users WHERE id = ?").get(sessionUser.id);
+    if (!user || user.auth_version !== sessionUser.authVersion || user.suspended_at) return next(new Error("AUTH_REQUIRED"));
     next();
   });
 
@@ -33,8 +33,8 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
         return;
       }
 
-      const currentUser = db.prepare("SELECT username, auth_version FROM users WHERE id = ?").get(user.id);
-      if (!currentUser || currentUser.auth_version !== user.authVersion) {
+      const currentUser = db.prepare("SELECT username, auth_version, suspended_at FROM users WHERE id = ?").get(user.id);
+      if (!currentUser || currentUser.auth_version !== user.authVersion || currentUser.suspended_at) {
         socket.disconnect(true);
         return;
       }
