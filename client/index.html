@@ -78,6 +78,24 @@
           <section class="account-tools account-recovery"><h2 data-i18n="accountChanges">تغییر اطلاعات حساب</h2><p class="hint" data-i18n="recoveryHint">برای ثبت درخواست تغییر اطلاعات، ابتدا وارد حساب شو و رمز فعلی را وارد کن.</p>
             <form id="accountChangeForm"><label for="changeType" data-i18n="changeType">نوع تغییر</label><select id="changeType"><option value="username" data-i18n="changeUsername">نام کاربری</option><option value="password" data-i18n="changePassword">رمز عبور</option></select><label for="currentPassword" data-i18n="currentPassword">رمز عبور فعلی</label><input id="currentPassword" type="password" autocomplete="current-password" required><label for="newUsername" data-i18n="newUsername">نام کاربری جدید</label><input id="newUsername" minlength="3" maxlength="20"><label for="newPassword" data-i18n="newPassword">رمز عبور جدید</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password"><button class="secondary" type="submit" data-i18n="sendRequest">ارسال درخواست به هاست</button><p id="changeStatus" class="hint" role="status"></p></form>
           </section>
+
+          <section id="profilePanel" class="account-tools profile-panel">
+            <h2 data-i18n="profileTitle">پروفایل من</h2>
+            <p class="hint" data-i18n="profileHint">از آواتارهای تم Dark-Spot انتخاب کن یا عکس دلخواهت را از گالری بارگذاری کن.</p>
+            <div class="profile-current"><span id="profilePreview" class="profile-avatar preset-shadow">D</span><strong id="profileName"></strong></div>
+            <div class="avatar-presets" id="avatarPresets" aria-label="Avatar presets">
+              <button type="button" class="avatar-preset preset-shadow" data-preset="shadow" aria-label="Shadow">D</button>
+              <button type="button" class="avatar-preset preset-nova" data-preset="nova" aria-label="Nova">✦</button>
+              <button type="button" class="avatar-preset preset-raven" data-preset="raven" aria-label="Raven">♟</button>
+              <button type="button" class="avatar-preset preset-phoenix" data-preset="phoenix" aria-label="Phoenix">♨</button>
+              <button type="button" class="avatar-preset preset-zero" data-preset="zero" aria-label="Zero">◇</button>
+              <button type="button" class="avatar-preset preset-crimson" data-preset="crimson" aria-label="Crimson">✧</button>
+            </div>
+            <label for="avatarUpload" data-i18n="uploadAvatar">انتخاب عکس از گالری</label>
+            <input id="avatarUpload" type="file" accept="image/png,image/jpeg,image/webp">
+            <p class="hint" data-i18n="avatarLimit">PNG، JPG یا WebP؛ حداکثر ۲ مگابایت.</p>
+            <p id="avatarStatus" class="hint" role="status"></p>
+          </section>
           <section id="ownerRequestsPanel" class="account-tools" hidden><h2 data-i18n="pendingRequests">درخواست‌های در انتظار تأیید</h2><p class="hint" data-i18n="verifyRecoveryNote">پیش از تأیید درخواست بازیابی، هویت درخواست‌دهنده را خارج از سایت بررسی کن.</p><div id="ownerRequests"></div></section>
           <section id="ownerInvitationsPanel" class="account-tools" hidden><h2 data-i18n="invitationManagement">مدیریت دعوت‌نامه‌ها</h2><button id="createInvitationButton" class="secondary" type="button" data-i18n="createInvitation">ساخت دعوت‌نامه</button><p id="newInvitationCode" class="hint" role="status"></p><div id="ownerInvitations"></div></section>
           <section id="adminUsersPanel" class="account-tools" hidden><h2 data-i18n="userManagement">مدیریت اعضا</h2><form id="createMemberForm" class="member-create-form"><label for="memberUsername" data-i18n="username">نام کاربری</label><input id="memberUsername" minlength="3" maxlength="20" autocomplete="off" required><label for="memberPassword" data-i18n="password">رمز عبور</label><input id="memberPassword" type="password" minlength="8" autocomplete="new-password" required><button class="secondary" type="submit" data-i18n="createMember">ساخت حساب عضو</button><p id="memberCreateStatus" class="hint" role="status"></p></form><div id="adminUsers"></div></section>
@@ -93,5 +111,5 @@
     </section>
     <footer>Dark-Spot <span>·</span> <span data-i18n="footer">فضای خصوصی دوستان</span></footer>
   </main>
-  <script src="/socket.io/socket.io.js"></script><script src="/js/translations.js"></script><script src="/js/state.js"></script><script src="/js/core.js"></script><script src="/js/chat.js"></script><script src="/js/account.js"></script><script src="/js/realtime.js"></script><script src="/js/auth.js"></script><script src="/js/messaging.js"></script><script src="/js/calls.js"></script><script src="/js/auth-controls.js"></script><script src="/js/call-controls.js"></script><script src="/js/bootstrap.js"></script>
+  <script src="/socket.io/socket.io.js"></script><script src="/js/translations.js"></script><script src="/js/state.js"></script><script src="/js/core.js"></script><script src="/js/chat.js"></script><script src="/js/profile.js"></script><script src="/js/account.js"></script><script src="/js/realtime.js"></script><script src="/js/auth.js"></script><script src="/js/messaging.js"></script><script src="/js/calls.js"></script><script src="/js/auth-controls.js"></script><script src="/js/call-controls.js"></script><script src="/js/bootstrap.js"></script>
 </body></html>
