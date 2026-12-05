@@ -1,4 +1,3 @@
-const { describe, it, beforeAll, afterAll, expect } = require("vitest");
 const { spawn } = require("node:child_process");
 const WebSocket = require("ws");
 
