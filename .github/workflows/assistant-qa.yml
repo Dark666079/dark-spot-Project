@@ -49,7 +49,7 @@ jobs:
           exit 1
 
       - name: Run server and signaling smoke tests
-        run: npx vitest run tools/qa/server.test.cjs
+        run: npx vitest run --globals tools/qa/server.test.cjs
 
       - name: Run JavaScript lint checks
         run: npx eslint server/server.js public/voice.js tools/qa/server.test.cjs
