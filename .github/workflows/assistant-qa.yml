@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - assistant/qa-tools
+      - assistant/dev-tooling
   pull_request:
     branches:
       - main
@@ -28,7 +29,7 @@ jobs:
       - name: Install project and QA-only tools
         run: |
           npm install --no-audit --no-fund
-          npm install --no-save --no-audit --no-fund playwright axe-core lighthouse
+          npm install --no-save --no-audit --no-fund playwright axe-core lighthouse vitest eslint prettier
 
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
@@ -46,6 +47,15 @@ jobs:
           done
           cat /tmp/darkspot-server.log
           exit 1
+
+      - name: Run server and signaling smoke tests
+        run: npx vitest run tools/qa/server.test.cjs
+
+      - name: Run JavaScript lint checks
+        run: npx eslint server/server.js public/voice.js tools/qa/server.test.cjs
+
+      - name: Check QA tooling configuration formatting
+        run: npx prettier --check eslint.config.mjs
 
       - name: Run responsive layout, button and accessibility checks
         run: node tools/qa/check-ui.cjs
