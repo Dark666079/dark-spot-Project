@@ -1,3 +1,6 @@
 node_modules/
 .env
 .runtime/
+.lighthouseci/
+playwright-report/
+test-results/

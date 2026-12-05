@@ -1,0 +1,54 @@
+name: Assistant QA checks
+
+on:
+  push:
+    branches: [main, "tools/**", "work/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-and-accessibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install project and QA dependencies
+        run: npm install
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run browser, smoke, responsive and accessibility checks
+        run: npm run qa:test
+      - name: Start server for Lighthouse
+        run: |
+          npm start > /tmp/dark-spot-server.log 2>&1 &
+          echo $! > /tmp/dark-spot-server.pid
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/dark-spot-server.log
+          exit 1
+      - name: Run Lighthouse audit
+        run: npm run qa:lighthouse
+      - name: Save QA reports for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-spot-qa-reports
+          path: |
+            playwright-report/
+            test-results/
+            .lighthouseci/
+          if-no-files-found: ignore
+          retention-days: 7
