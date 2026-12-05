@@ -44,7 +44,7 @@ describe("Dark-Spot HTTP surface checks", () => {
 
   it("does not expose unknown paths or accept unsupported methods", async () => {
     const missing = await fetch(`${BASE}/.env`);
-    const unsupported = await fetch(`${BASE}/health`, { method: "POST" });
+    const unsupported = await fetch(`${BASE}/voice.html`, { method: "POST" });
     expect(missing.status).toBe(404);
     expect(unsupported.status).toBe(404);
   });
