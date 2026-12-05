@@ -24,6 +24,8 @@ export default [
         window: "readonly",
         RTCPeerConnection: "readonly",
         MediaStream: "readonly",
+        URL: "readonly",
+        getComputedStyle: "readonly",
         describe: "readonly",
         beforeAll: "readonly",
         afterAll: "readonly",
