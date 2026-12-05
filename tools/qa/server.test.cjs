@@ -36,6 +36,23 @@ function connectAndJoin(name, room = "qa-room") {
   });
 }
 
+function nextMessage(socket, expectedType) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off("message", onMessage);
+      reject(new Error(`Timed out waiting for ${expectedType}`));
+    }, 3000);
+    function onMessage(raw) {
+      const message = JSON.parse(raw.toString());
+      if (message.type !== expectedType) return;
+      clearTimeout(timer);
+      socket.off("message", onMessage);
+      resolve(message);
+    }
+    socket.on("message", onMessage);
+  });
+}
+
 describe("Dark-Spot server smoke tests", () => {
   beforeAll(async () => {
     serverProcess = spawn(process.execPath, ["server/server.js"], {
