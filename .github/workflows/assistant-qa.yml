@@ -15,7 +15,7 @@ permissions:
 jobs:
   browser-and-quality-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -47,7 +47,7 @@ jobs:
           cat /tmp/darkspot-server.log
           exit 1
 
-      - name: Run Playwright and axe-core checks
+      - name: Run responsive layout, button and accessibility checks
         run: node tools/qa/check-ui.cjs
 
       - name: Run Lighthouse quality audit
@@ -67,7 +67,7 @@ jobs:
             --output-path=./qa-reports/lighthouse.json \
             --quiet
 
-      - name: Upload QA reports
+      - name: Upload screenshots and QA reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
