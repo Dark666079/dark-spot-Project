@@ -46,6 +46,7 @@ async function main() {
     for (let index = 0; index < pages.length; index += 1) {
       await pages[index].waitForFunction(
         () => window.__darkSpotPeerConnections?.some(pc => pc.connectionState === "connected"),
+        null,
         { timeout: timeoutMs }
       );
     }
