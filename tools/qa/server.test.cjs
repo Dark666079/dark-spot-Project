@@ -82,6 +82,26 @@ describe("Dark-Spot server smoke tests", () => {
     }
   });
 
+
+  it("notifies remaining members when a peer disconnects and allows a rejoin", async () => {
+    const first = await connectAndJoin("QA-first", "disconnect-room");
+    const joinedNotice = nextMessage(first.socket, "peer-joined");
+    const second = await connectAndJoin("QA-second", "disconnect-room");
+    try {
+      await joinedNotice;
+      const leftNotice = nextMessage(first.socket, "peer-left");
+      second.socket.close();
+      const left = await leftNotice;
+      expect(left.id).toBe(second.message.id);
+      const replacement = await connectAndJoin("QA-rejoin", "disconnect-room");
+      expect(replacement.message.type).toBe("joined");
+      replacement.socket.close();
+    } finally {
+      first.socket.close();
+      second.socket.close();
+    }
+  });
+
   it("rejects malformed JSON without crashing the server", async () => {
     const socket = new WebSocket(`ws://127.0.0.1:${PORT}/signal`);
     await new Promise((resolve, reject) => {
