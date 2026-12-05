@@ -24,6 +24,11 @@ export default [
         window: "readonly",
         RTCPeerConnection: "readonly",
         MediaStream: "readonly",
+        describe: "readonly",
+        beforeAll: "readonly",
+        afterAll: "readonly",
+        it: "readonly",
+        expect: "readonly",
       },
     },
     rules: {
