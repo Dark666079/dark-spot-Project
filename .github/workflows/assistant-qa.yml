@@ -1,0 +1,96 @@
+name: Assistant QA
+
+on:
+  push:
+    branches:
+      - assistant/qa-tools
+      - assistant/dev-tooling
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-and-quality-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install project and QA-only tools
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund playwright axe-core lighthouse vitest eslint prettier
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Install Chromium, Firefox and WebKit for Playwright
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Start Dark-Spot test server
+        run: |
+          node server/server.js > /tmp/darkspot-server.log 2>&1 &
+          echo $! > /tmp/darkspot-server.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/health; then
+              echo
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/darkspot-server.log
+          exit 1
+
+      - name: Run HTTP, WebSocket and six-member tests
+        run: npx vitest run --globals tools/qa/server.test.cjs tools/qa/http-security.test.cjs
+
+      - name: Run JavaScript lint checks
+        run: npx eslint server/server.js public/voice.js tools/qa/*.cjs
+
+      - name: Check QA tooling configuration formatting
+        run: npx prettier --check eslint.config.mjs
+
+      - name: Run responsive layout, button and accessibility checks
+        run: node tools/qa/check-ui.cjs
+
+      - name: Run Chromium, Firefox and WebKit compatibility checks
+        run: node tools/qa/browser-compat.cjs
+
+      - name: Run two-peer WebRTC audio smoke test
+        run: node tools/qa/webrtc.e2e.cjs
+
+      - name: Run Lighthouse quality audit
+        if: always()
+        run: |
+          mkdir -p qa-reports
+          CHROME_PATH="$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -n 1)"
+          if [ -z "$CHROME_PATH" ]; then
+            echo "Playwright Chromium executable was not found."
+            exit 1
+          fi
+          npx lighthouse http://127.0.0.1:3000/voice.html \
+            --chrome-path="$CHROME_PATH" \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices \
+            --output=json \
+            --output-path=./qa-reports/lighthouse.json \
+            --quiet
+
+      - name: Upload screenshots and QA reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-spot-qa-reports
+          path: qa-reports/
+          if-no-files-found: ignore
+          retention-days: 14
