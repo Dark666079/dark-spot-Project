@@ -3,7 +3,11 @@ export default [
     ignores: ["node_modules/**", "qa-reports/**", "coverage/**"],
   },
   {
-    files: ["server/**/*.js", "public/**/*.js", "tools/qa/**/*.cjs"],
+    files: [
+      "server/**/*.js",
+      "public/**/*.js",
+      "tools/qa/**/*.cjs",
+    ],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "commonjs",
@@ -38,7 +42,7 @@ export default [
       "no-unreachable": "error",
       "no-dupe-keys": "error",
       "no-constant-condition": "error",
-      "eqeqeq": ["error", "always"],
+      eqeqeq: ["error", "always"],
     },
   },
 ];
