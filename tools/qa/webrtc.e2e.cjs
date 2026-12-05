@@ -56,6 +56,7 @@ async function main() {
         () => window.__darkSpotPeerConnections.some(pc =>
           pc.getReceivers().some(receiver => receiver.track?.kind === "audio")
         ),
+        null,
         { timeout: timeoutMs }
       );
     }
