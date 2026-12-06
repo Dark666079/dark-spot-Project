@@ -4,7 +4,7 @@ This repository currently contains a lightweight Node.js bootstrap and a standal
 
 ## Start the voice test
 
-1. Install Node.js 18 or newer.
+1. Install Node.js 22 or newer (the version required by `package.json`).
 2. In this folder run `npm install`.
 3. Run `npm start`.
 4. Open `http://localhost:3000/voice.html` on the host computer, or open the same path through your existing HTTPS public tunnel on another device.
