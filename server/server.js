@@ -9,7 +9,7 @@ const rooms = new Map(), clients = new Map();
 const server = http.createServer((req,res) => {
   if (req.url === "/health") { res.writeHead(200,{"content-type":"application/json"}); return res.end(JSON.stringify({ok:true,service:"dark-spot",voice:true})); }
   const route = (req.url || "/").split("?")[0];
-  const file = route === "/" || route === "/voice.html" ? "voice.html" : route === "/voice.js" ? "voice.js" : null;
+  const file = route === "/" ? "dashboard.html" : route === "/voice.html" ? "voice.html" : route === "/voice.js" ? "voice.js" : null;
   if (!file || req.method !== "GET") { res.writeHead(404); return res.end("Not found"); }
   fs.readFile(path.join(__dirname,"../public",file),(err,data) => {
     if (err) { res.writeHead(500); return res.end("Voice page unavailable"); }
