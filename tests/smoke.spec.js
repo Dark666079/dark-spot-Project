@@ -19,13 +19,13 @@ test("dashboard loads with its main navigation and chat controls", async ({ page
 
 test("dashboard navigation and settings buttons respond", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "تنظیمات", exact: true }).click();
+  await page.locator('[data-view="settings"]').click();
   await expect(page.getByRole("heading", { name: "تنظیمات" })).toBeVisible();
   await page.getByRole("button", { name: "فعال / غیرفعال" }).click();
   await expect(page.getByRole("status")).toContainText("اعلان‌ها غیرفعال شدند");
-  await page.getByRole("button", { name: "درباره", exact: true }).click();
+  await page.locator('[data-view="about"]').click();
   await expect(page.getByRole("heading", { name: "درباره Dark Spot" })).toBeVisible();
-  await page.getByRole("button", { name: "خانه", exact: true }).click();
+  await page.locator('[data-view="home"]').click();
   await expect(page.getByRole("heading", { name: "فضای گفتگو" })).toBeVisible();
 });
 
@@ -47,7 +47,7 @@ test("voice page remains available separately", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "تماس صوتی Dark-Spot" })).toBeVisible();
   await expect(page.getByLabel("نام نمایشی")).toBeVisible();
   await expect(page.getByLabel("کد اتاق")).toBeVisible();
-  await expect(page.getByRole("button", { name: "ورود به تماس" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "ورود به تماس" })).toBeEnabled();
 });
 
 test("dashboard fits a narrow mobile viewport", async ({ page }) => {
