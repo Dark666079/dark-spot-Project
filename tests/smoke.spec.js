@@ -41,6 +41,16 @@ test("chat controls add messages and filter conversations", async ({ page }) => 
   await expect(page.getByLabel("متن پیام")).toHaveValue(/😊/);
 });
 
+test("chat clear and message edit controls work", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "ویرایش پیام" }).first().click();
+  page.once("dialog", dialog => dialog.accept("متن ویرایش‌شده"));
+  await expect(page.locator("#messages")).toContainText("متن ویرایش‌شده");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "پاک کردن چت" }).click();
+  await expect(page.locator("#messages .message")).toHaveCount(0);
+});
+
 test("voice page remains available separately", async ({ page }) => {
   await page.goto("/voice.html");
   await expect(page).toHaveTitle(/تماس صوتی/);
