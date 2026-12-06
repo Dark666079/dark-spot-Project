@@ -214,3 +214,63 @@ test("voice call mute and leave controls update state", async ({ page }) => {
   await expect(page.locator("#status")).toContainText("از تماس خارج شدی");
   await expect(page.getByRole("button", { name: "ورود به تماس" })).toBeEnabled();
 });
+
+
+test("dashboard buttons are aligned, evenly placed and stay inside their controls", async ({ page }) => {
+  const viewports = [
+    { width: 320, height: 740, label: "small phone" },
+    { width: 390, height: 844, label: "phone" },
+    { width: 768, height: 1024, label: "tablet portrait" },
+    { width: 1024, height: 768, label: "tablet landscape" },
+    { width: 1366, height: 768, label: "laptop" },
+    { width: 1920, height: 1080, label: "desktop" }
+  ];
+
+  await page.goto("/");
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const result = await page.evaluate(() => {
+      const rect = el => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, centerY: r.top + r.height / 2 };
+      };
+      const visible = el => !!el && getComputedStyle(el).display !== "none" && el.getClientRects().length > 0;
+      const groups = [
+        { name: "chat action buttons", selector: ".chat-actions button", parent: ".chat-actions" },
+        { name: "message composer buttons", selector: ".composer > button:not(#fileInput)", parent: ".composer" },
+        { name: "top action buttons", selector: ".top-actions > button", parent: ".top-actions" },
+        { name: "navigation buttons", selector: ".nav > button", parent: ".nav" }
+      ];
+      const checks = groups.map(group => {
+        const parent = document.querySelector(group.parent);
+        const items = [...document.querySelectorAll(group.selector)].filter(visible);
+        const boxes = items.map(rect);
+        const parentBox = parent ? rect(parent) : null;
+        const withinParent = !!parentBox && boxes.every(b =>
+          b.left >= parentBox.left - 1 && b.right <= parentBox.right + 1 &&
+          b.top >= parentBox.top - 1 && b.bottom <= parentBox.bottom + 1
+        );
+        const aligned = boxes.length < 2 || Math.max(...boxes.map(b => b.centerY)) - Math.min(...boxes.map(b => b.centerY)) <= 3;
+        return { name: group.name, count: boxes.length, withinParent, aligned };
+      });
+      const panels = [...document.querySelectorAll(".workspace > .panel")].filter(visible).map(rect);
+      const panelsInsideViewport = panels.every(b => b.left >= -1 && b.right <= document.documentElement.clientWidth + 1);
+      let panelsOverlap = false;
+      for (let i = 0; i < panels.length; i++) for (let j = i + 1; j < panels.length; j++) {
+        const a = panels[i], b = panels[j];
+        const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlapX > 2 && overlapY > 2) panelsOverlap = true;
+      }
+      return { checks, panelsInsideViewport, panelsOverlap };
+    });
+
+    for (const group of result.checks) {
+      expect(group.count, group.name + " should exist at " + viewport.label).toBeGreaterThan(0);
+      expect(group.withinParent, group.name + " must stay inside its row at " + viewport.label).toBeTruthy();
+      expect(group.aligned, group.name + " must share a common vertical center at " + viewport.label).toBeTruthy();
+    }
+    expect(result.panelsInsideViewport, "panels must stay inside viewport at " + viewport.label).toBeTruthy();
+    expect(result.panelsOverlap, "workspace panels must not overlap at " + viewport.label).toBeFalsy();
+  }
+});
