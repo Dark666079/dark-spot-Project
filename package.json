@@ -4,12 +4,21 @@
   "private": true,
   "description": "Dark Spot server with group voice signaling",
   "scripts": {
-    "start": "node server/server.js"
+    "start": "node server/server.js",
+    "test": "playwright test",
+    "test:a11y": "playwright test tests/accessibility.spec.js",
+    "test:e2e": "playwright test tests/smoke.spec.js",
+    "audit:lighthouse": "lighthouse"
   },
   "dependencies": {
     "ws": "^8.18.3"
   },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@axe-core/playwright": "^4.14.1",
+    "lighthouse": "^13.7.0"
+  },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   }
 }
