@@ -142,3 +142,75 @@ test("dashboard responsive layout fits phone, tablet, laptop and desktop widths"
     await expect(page.getByRole("button", { name: "ارسال پیام" })).toBeVisible();
   }
 });
+
+
+test("dashboard utility buttons respond and unfinished actions are identified", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "اعلان‌ها" }).click();
+  await expect(page.getByRole("status")).toContainText("اعلان تازه‌ای وجود ندارد");
+
+  await page.getByRole("button", { name: "پروفایل" }).click();
+  await expect(page.getByRole("status")).toContainText("Dark Traveler");
+
+  await page.getByRole("button", { name: "گزینه‌های گفتگو" }).click();
+  await expect(page.getByRole("status")).toContainText("در نسخه بعدی فعال می‌شود");
+
+  await page.getByRole("button", { name: "تماس تصویری" }).click();
+  await expect(page.getByRole("status")).toContainText("هنوز پیاده‌سازی نشده");
+
+  page.once("dialog", dialog => dialog.accept("گفتگوی آزمایشی"));
+  await page.getByRole("button", { name: /گفتگوی جدید/ }).click();
+  await expect(page.locator('[data-chat="گفتگوی آزمایشی"]')).toBeVisible();
+  await expect(page.locator("#chatName")).toHaveText("گفتگوی آزمایشی");
+
+  await page.locator("#fileInput").setInputFiles({
+    name: "sample.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("sample")
+  });
+  await expect(page.locator("#messages")).toContainText("sample.txt");
+
+  await page.getByRole("button", { name: "صوت و تصویر" }).click();
+  await expect(page.getByRole("heading", { name: "صوت و تصویر" })).toBeVisible();
+  await page.getByRole("button", { name: /ورود به صفحه تماس/ }).click();
+  await expect(page).toHaveURL(/\/voice\.html$/);
+});
+
+test("voice call mute and leave controls update state", async ({ page }) => {
+  await page.addInitScript(() => {
+    const audioTrack = { enabled: true, stop() {} };
+    const stream = { getTracks: () => [audioTrack], getAudioTracks: () => [audioTrack] };
+    navigator.mediaDevices.getUserMedia = async () => stream;
+    class FakeWebSocket {
+      static OPEN = 1;
+      constructor() {
+        this.readyState = 1;
+        window.__testSocket = this;
+        queueMicrotask(() => this.onopen && this.onopen());
+      }
+      send(raw) {
+        const data = JSON.parse(raw);
+        if (data.type === "join") queueMicrotask(() => this.onmessage({
+          data: JSON.stringify({ type: "joined", id: "local", members: [] })
+        }));
+      }
+      close() { this.readyState = 3; }
+    }
+    window.WebSocket = FakeWebSocket;
+    window.__testAudioTrack = audioTrack;
+  });
+
+  await page.goto("/voice.html");
+  await page.getByLabel("نام نمایشی").fill("Button Tester");
+  await page.getByRole("button", { name: "ورود به تماس" }).click();
+  await expect(page.locator("#status")).toContainText("وصل شدی");
+
+  await page.getByRole("button", { name: "خاموش کردن میکروفن" }).click();
+  expect(await page.evaluate(() => window.__testAudioTrack.enabled)).toBe(false);
+  await expect(page.getByRole("button", { name: "روشن کردن میکروفن" })).toBeVisible();
+
+  await page.getByRole("button", { name: "خروج از تماس" }).click();
+  await expect(page.locator("#status")).toContainText("از تماس خارج شدی");
+  await expect(page.getByRole("button", { name: "ورود به تماس" })).toBeEnabled();
+});
