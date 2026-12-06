@@ -44,6 +44,22 @@ The current repository is still a lightweight Node.js bootstrap plus a standalon
 - Re-run Lighthouse after UI changes and compare results.
 - Review browser console/network errors and missing assets on the public HTTPS tunnel.
 
+
+## Additional code review — 2026-12-06
+
+The following points were confirmed by reading the current source (not by a live two-device test):
+
+- `public/voice.js` calls `addIceCandidate()` immediately. It does not queue ICE candidates that arrive before `setRemoteDescription()` completes; this is a real signaling-order race to cover with a regression test.
+- `connectPeer()` creates peer connections without an explicit pending-candidate queue or a bounded connection timeout.
+- The client only configures a public STUN server. There is no TURN fallback in the current repository.
+- The WebSocket server accepts room names and display names without account authentication. The six-client cap is per room and counts connected signaling clients; it is not the product's six-account limit.
+- WebSocket signaling has no heartbeat/reconnect protocol. A transient network interruption requires the user to rejoin manually.
+- The README previously said Node.js 18+, while `package.json` requires Node.js 22+. README has now been corrected to Node.js 22+.
+
+### Next code change (not yet implemented)
+
+Before changing production voice code, add focused tests for ICE candidates arriving before the remote description, then implement candidate queueing and flush after remote description is set. Verify in GitHub Actions. After that, add coverage for disconnect/rejoin and cleanup. Real audio still requires two-device testing by the user.
+
 ## Recommended execution order
 
 1. Inspect and fix WebRTC signaling/ICE candidate ordering and reconnect cleanup.
