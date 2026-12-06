@@ -18,7 +18,7 @@ small{display:block;color:#9e8993;margin-top:16px;line-height:1.7}
 <p>اتاق صوتی گروهی با ظرفیت حداکثر ۶ نفر. نام و کد اتاق را وارد کن و به اتاق بپیوند.</p>
 <label for="name">نام نمایشی</label><input id="name" maxlength="24" autocomplete="nickname" placeholder="مثلاً Dark Traveler">
 <label for="room">کد اتاق</label><input id="room" maxlength="40" value="main-room" autocomplete="off">
-<div class="actions"><button id="join">ورود به تماس</button><button id="mute" class="secondary" disabled>بی‌صدا کردن میکروفن</button><button id="leave" class="secondary" disabled>خروج از تماس</button></div>
+<div class="actions"><button id="join">ورود به تماس</button><button id="mute" class="secondary" aria-label="خاموش کردن میکروفن" title="خاموش کردن میکروفن" disabled>🎙️</button><button id="leave" class="secondary" disabled>خروج از تماس</button></div>
 <div id="status" role="status">آماده اتصال</div><div id="members" aria-live="polite"></div>
 <small>برای تماس، اجازهٔ میکروفن لازم است. در صورت محدودیت شبکه ممکن است بدون سرویس TURN ارتباط مستقیم برقرار نشود. صفحه باید از HTTPS یا localhost باز شود.</small>
 </main><script src="/voice.js" defer></script></body></html>
