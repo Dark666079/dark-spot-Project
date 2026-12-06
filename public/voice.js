@@ -38,7 +38,7 @@
   async function connectPeer(id, name) {
     if (id === clientId || peers.has(id)) return;
     const pc = new RTCPeerConnection(rtcConfig);
-    peers.set(id, { pc, name: name || "عضو" });
+    peers.set(id, { pc, name: name || "عضو", pendingCandidates: [] });
     stream.getTracks().forEach(track => pc.addTrack(track, stream));
     pc.onicecandidate = event => {
       if (event.candidate) send({ type: "signal", to: id, data: { kind: "ice", candidate: event.candidate } });
@@ -68,20 +68,29 @@
     }
   }
 
+  async function applyRemoteDescription(peer, description) {
+    await peer.pc.setRemoteDescription(description);
+    while (peer.pendingCandidates.length) {
+      const candidate = peer.pendingCandidates.shift();
+      await peer.pc.addIceCandidate(candidate);
+    }
+  }
+
   async function handleSignal(from, data) {
     const peer = peers.get(from);
     if (!peer) return;
     const pc = peer.pc;
     try {
       if (data.kind === "offer") {
-        await pc.setRemoteDescription(data.description);
+        await applyRemoteDescription(peer, data.description);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         send({ type: "signal", to: from, data: { kind: "answer", description: pc.localDescription } });
       } else if (data.kind === "answer") {
-        await pc.setRemoteDescription(data.description);
+        await applyRemoteDescription(peer, data.description);
       } else if (data.kind === "ice" && data.candidate) {
-        await pc.addIceCandidate(data.candidate);
+        if (!pc.remoteDescription) peer.pendingCandidates.push(data.candidate);
+        else await pc.addIceCandidate(data.candidate);
       }
     } catch (error) { status("خطای برقراری ارتباط: " + error.message); }
   }
