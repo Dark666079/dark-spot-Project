@@ -29,3 +29,78 @@ test("voice page fits a narrow mobile viewport", async ({ page }) => {
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
 });
+
+test("queues ICE candidates until the remote description is ready", async ({ page }) => {
+  await page.addInitScript(() => {
+    const events = [];
+    class FakePeerConnection {
+      constructor() {
+        this.connectionState = "new";
+        this.remoteDescription = null;
+        window.__rtcEvents = events;
+      }
+      addTrack() {}
+      async setRemoteDescription(description) {
+        events.push("remote-description");
+        this.remoteDescription = description;
+      }
+      async createAnswer() { return { type: "answer", sdp: "fake-answer" }; }
+      async setLocalDescription(description) { this.localDescription = description; }
+      async addIceCandidate(candidate) {
+        events.push("ice-candidate");
+        if (!this.remoteDescription) throw new Error("remote description is not set");
+      }
+      close() { this.connectionState = "closed"; }
+    }
+    window.RTCPeerConnection = FakePeerConnection;
+    navigator.mediaDevices.getUserMedia = async () => ({
+      getTracks: () => [{ stop() {}, enabled: true }],
+      getAudioTracks: () => [{ stop() {}, enabled: true }]
+    });
+    class FakeWebSocket {
+      static OPEN = 1;
+      constructor() {
+        this.readyState = 1;
+        window.__fakeSocket = this;
+        queueMicrotask(() => this.onopen && this.onopen());
+      }
+      send(raw) {
+        const message = JSON.parse(raw);
+        if (message.type === "join") {
+          queueMicrotask(() => this.onmessage({ data: JSON.stringify({
+            type: "joined",
+            id: "z-local",
+            members: [{ id: "a-peer", name: "Peer" }]
+          }) }));
+        }
+      }
+      close() { this.readyState = 3; }
+      deliver(message) {
+        this.onmessage({ data: JSON.stringify(message) });
+      }
+    }
+    window.WebSocket = FakeWebSocket;
+  });
+
+  await page.goto("/voice.html");
+  await page.getByLabel("نام نمایشی").fill("Tester");
+  await page.getByRole("button", { name: "ورود به تماس" }).click();
+  await expect.poll(() => page.evaluate(() => Boolean(window.__fakeSocket))).toBeTruthy();
+  await expect(page.locator("#status")).toContainText("وصل شدی");
+
+  await page.evaluate(() => {
+    window.__fakeSocket.deliver({
+      type: "signal",
+      from: "a-peer",
+      data: { kind: "ice", candidate: { candidate: "candidate:fake" } }
+    });
+    window.__fakeSocket.deliver({
+      type: "signal",
+      from: "a-peer",
+      data: { kind: "offer", description: { type: "offer", sdp: "fake-offer" } }
+    });
+  });
+  await expect.poll(() => page.evaluate(() => window.__rtcEvents.length)).toBe(2);
+  const order = await page.evaluate(() => window.__rtcEvents);
+  expect(order).toEqual(["remote-description", "ice-candidate"]);
+});
