@@ -118,3 +118,27 @@ test("queues ICE candidates until the remote description is ready", async ({ pag
   await expect.poll(() => page.evaluate(() => window.__rtcEvents.length)).toBe(2);
   expect(await page.evaluate(() => window.__rtcEvents)).toEqual(["remote-description", "ice-candidate"]);
 });
+
+test("dashboard responsive layout fits phone, tablet, laptop and desktop widths", async ({ page }) => {
+  const viewports = [
+    { width: 320, height: 740, label: "small phone" },
+    { width: 390, height: 844, label: "phone" },
+    { width: 768, height: 1024, label: "tablet portrait" },
+    { width: 1024, height: 768, label: "tablet landscape" },
+    { width: 1366, height: 768, label: "laptop" },
+    { width: 1920, height: 1080, label: "desktop" }
+  ];
+
+  await page.goto("/");
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await expect(page.getByRole("heading", { name: "فضای گفتگو" })).toBeVisible();
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth
+    }));
+    expect(dimensions.content, `horizontal overflow at ${viewport.label} (${viewport.width}px)`)
+      .toBeLessThanOrEqual(dimensions.viewport);
+    await expect(page.getByRole("button", { name: "ارسال پیام" })).toBeVisible();
+  }
+});
