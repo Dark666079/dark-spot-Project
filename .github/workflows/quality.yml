@@ -1,0 +1,56 @@
+name: Dark Spot quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project and development tools
+        run: npm install
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run browser and accessibility tests
+        run: npm test
+      - name: Start Dark Spot for Lighthouse
+        run: |
+          npm start > server.log 2>&1 &
+          echo $! > server.pid
+          for i in {1..15}; do
+            if curl --fail http://127.0.0.1:3000/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      - name: Run Lighthouse audit
+        run: |
+          mkdir -p artifacts
+          npx lighthouse http://127.0.0.1:3000/voice.html \
+            --chrome-flags="--headless --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --output=html --output-path=./artifacts/lighthouse.html
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-spot-lighthouse-report
+          path: artifacts/lighthouse.html
+          if-no-files-found: ignore
+      - name: Stop server
+        if: always()
+        run: if [ -f server.pid ]; then kill "$(cat server.pid)" || true; fi
