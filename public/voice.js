@@ -139,7 +139,9 @@
     if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
     clientId = null; muted = false;
     $("mute").disabled = true; $("leave").disabled = true;
-    $("mute").textContent = "بی‌صدا کردن میکروفن";
+    $("mute").textContent = "🎙️";
+    $("mute").setAttribute("aria-label", "خاموش کردن میکروفن");
+    $("mute").title = "خاموش کردن میکروفن";
     if (resetButton) $("join").disabled = false;
     status("از تماس خارج شدی.");
     renderMembers();
