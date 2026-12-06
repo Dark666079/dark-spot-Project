@@ -43,8 +43,8 @@ test("chat controls add messages and filter conversations", async ({ page }) => 
 
 test("chat clear and message edit controls work", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "ویرایش پیام" }).first().click();
   page.once("dialog", dialog => dialog.accept("متن ویرایش‌شده"));
+  await page.getByRole("button", { name: "ویرایش پیام" }).first().click();
   await expect(page.locator("#messages")).toContainText("متن ویرایش‌شده");
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "پاک کردن چت" }).click();
