@@ -151,7 +151,9 @@
     if (!stream) return;
     muted = !muted;
     stream.getAudioTracks().forEach(track => { track.enabled = !muted; });
-    $("mute").textContent = muted ? "روشن کردن میکروفن" : "بی‌صدا کردن میکروفن";
+    $("mute").textContent = muted ? "🔇" : "🎙️";
+    $("mute").setAttribute("aria-label", muted ? "روشن کردن میکروفن" : "خاموش کردن میکروفن");
+    $("mute").title = muted ? "روشن کردن میکروفن" : "خاموش کردن میکروفن";
     status(muted ? "میکروفن خاموش است." : "میکروفن روشن است.");
   });
   renderMembers();
