@@ -48,7 +48,38 @@ registerRealtime({ io, db, sessionMiddleware, maxCallParticipants: MAX_CALL_PART
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "20kb" }));
 app.use(sessionMiddleware);
-app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300 }));
+app.use("/api", rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 300,
+  standardHeaders: "draft-8",
+  legacyHeaders: false
+}));
+
+// Sensitive account endpoints have dedicated, stricter IP-based limits.
+const loginRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "AUTH_RATE_LIMITED" }
+});
+const setupRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "SETUP_RATE_LIMITED" }
+});
+const registrationRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "REGISTRATION_RATE_LIMITED" }
+});
+app.use("/api/login", loginRateLimit);
+app.use("/api/setup", setupRateLimit);
+app.use("/api/register", registrationRateLimit);
 app.use(express.static(CLIENT_DIR));
 app.use("/api", createInvitationRouter({ db, requireAuth, requireOwner, maxUsers: MAX_USERS }));
 
