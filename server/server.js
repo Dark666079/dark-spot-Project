@@ -72,7 +72,7 @@ const setupRateLimit = rateLimit({
 });
 const registrationRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 30,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "REGISTRATION_RATE_LIMITED" }
