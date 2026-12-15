@@ -11,10 +11,19 @@ function responseRecorder() {
   };
 }
 
+function fakeApp(user) {
+  const db = {
+    prepare() {
+      return { get() { return user; } };
+    }
+  };
+  return { locals: { db } };
+}
+
 test("requireAuth refreshes the role from SQLite instead of trusting a stale session", () => {
   const req = {
     session: { user: { id: 7, username: "member", role: "owner", authVersion: 2 } },
-    app: { locals: { db: { prepare: () => ({ get: () => ({ id: 7, username: "member", role: "member", authVersion: 2 }) }) } } } }
+    app: fakeApp({ id: 7, username: "member", role: "member", authVersion: 2 })
   };
   let continued = false;
   requireAuth(req, responseRecorder(), () => { continued = true; });
@@ -27,7 +36,7 @@ test("requireOwner rejects a stale session after the account is no longer owner"
   const req = {
     session: { user: { id: 7, role: "owner" } },
     currentUser: { id: 7, role: "owner" },
-    app: { locals: { db: { prepare: () => ({ get: () => ({ role: "member" }) }) } } }
+    app: fakeApp({ role: "member" })
   };
   const res = responseRecorder();
   let continued = false;
@@ -43,7 +52,7 @@ test("requireAuth destroys sessions whose auth version has been revoked", () => 
       user: { id: 7, role: "member", authVersion: 1 },
       destroy(callback) { this.destroyed = true; callback(); }
     },
-    app: { locals: { db: { prepare: () => ({ get: () => ({ id: 7, username: "member", role: "member", authVersion: 2 }) }) } } }
+    app: fakeApp({ id: 7, username: "member", role: "member", authVersion: 2 })
   };
   const res = responseRecorder();
   let continued = false;
