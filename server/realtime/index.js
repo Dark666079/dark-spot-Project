@@ -7,13 +7,18 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
   io.use((socket, next) => {
     const sessionUser = socket.request.session?.user;
     if (!sessionUser) return next(new Error("AUTH_REQUIRED"));
-    const user = db.prepare("SELECT auth_version FROM users WHERE id = ?").get(sessionUser.id);
-    if (!user || user.auth_version !== sessionUser.authVersion) return next(new Error("AUTH_REQUIRED"));
+    const user = db.prepare(
+      "SELECT id, username, role, auth_version AS authVersion FROM users WHERE id = ?"
+    ).get(sessionUser.id);
+    if (!user || user.authVersion !== sessionUser.authVersion) return next(new Error("AUTH_REQUIRED"));
+
+    // Store current database-backed role; the session role may be stale.
+    socket.data.currentUser = user;
     next();
   });
 
   io.on("connection", (socket) => {
-    const user = socket.request.session.user;
+    const user = socket.data.currentUser;
     socket.join("main-room");
     if (user.role === "owner") socket.join("owner-room");
     socket.join("user-" + user.id);
@@ -33,8 +38,10 @@ function registerRealtime({ io, db, sessionMiddleware, maxCallParticipants = 6 }
         return;
       }
 
-      const currentUser = db.prepare("SELECT username, auth_version FROM users WHERE id = ?").get(user.id);
-      if (!currentUser || currentUser.auth_version !== user.authVersion) {
+      const currentUser = db.prepare(
+        "SELECT username, auth_version AS authVersion FROM users WHERE id = ?"
+      ).get(user.id);
+      if (!currentUser || currentUser.authVersion !== user.authVersion) {
         socket.disconnect(true);
         return;
       }
