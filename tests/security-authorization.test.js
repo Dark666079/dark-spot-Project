@@ -14,7 +14,7 @@ function responseRecorder() {
 test("requireAuth refreshes the role from SQLite instead of trusting a stale session", () => {
   const req = {
     session: { user: { id: 7, username: "member", role: "owner", authVersion: 2 } },
-    app: { locals: { db: { prepare: () => ({ get: () => ({ id: 7, username: "member", role: "member", authVersion: 2 }) }) } }
+    app: { locals: { db: { prepare: () => ({ get: () => ({ id: 7, username: "member", role: "member", authVersion: 2 }) }) } } } }
   };
   let continued = false;
   requireAuth(req, responseRecorder(), () => { continued = true; });
@@ -27,7 +27,7 @@ test("requireOwner rejects a stale session after the account is no longer owner"
   const req = {
     session: { user: { id: 7, role: "owner" } },
     currentUser: { id: 7, role: "owner" },
-    app: { locals: { db: { prepare: () => ({ get: () => ({ role: "member" }) }) } }
+    app: { locals: { db: { prepare: () => ({ get: () => ({ role: "member" }) }) } } }
   };
   const res = responseRecorder();
   let continued = false;
