@@ -43,7 +43,7 @@ test("requireAuth destroys sessions whose auth version has been revoked", () => 
       user: { id: 7, role: "member", authVersion: 1 },
       destroy(callback) { this.destroyed = true; callback(); }
     },
-    app: { locals: { db: { prepare: () => ({ get: () => ({ id: 7, username: "member", role: "member", authVersion: 2 }) }) } }
+    app: { locals: { db: { prepare: () => ({ get: () => ({ id: 7, username: "member", role: "member", authVersion: 2 }) }) } } }
   };
   const res = responseRecorder();
   let continued = false;
