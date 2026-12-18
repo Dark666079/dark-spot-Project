@@ -337,7 +337,7 @@ const server = http.createServer(async (req, res) => {
   }
   if(req.method==="POST"&&(req.url==="/control/start"||req.url==="/control/stop")){
     if(!requireBrowserSession(req,res))return;const isStart=req.url==="/control/start";const operation=isStart?startServer():stopServer();
-    operation.then(async(result)=>{if(!result.ok||!isStart)return send(res,result.ok?200:500,result);const link=await startTunnel();return send(res,link.ok?200:503,{...result,publicUrl:link.publicUrl||null,tunnelOk:link.ok,message:link.ok?result.message+" لینک عمومی هم آماده است.":result.message+" اما ساخت لینک عمومی ناموفق بود: "+link.message});}).catch(error=>send(res,500,{error:"CONTROL_FAILED",message:error.message}));return;
+    operation.then(async(result)=>{if(!result.ok||!isStart)return send(res,result.ok?200:500,result);const link=await startTunnel();return send(res,200,{...result,publicUrl:link.publicUrl||null,tunnelOk:link.ok,message:link.ok?result.message+" لینک عمومی هم آماده است.":result.message+" اما ساخت لینک عمومی ناموفق بود: "+link.message});}).catch(error=>send(res,500,{error:"CONTROL_FAILED",message:error.message}));return;
   }
   return send(res,404,{error:"NOT_FOUND"});
 });
