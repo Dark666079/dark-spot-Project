@@ -298,7 +298,7 @@ function rateLimited(ip) {
   if(entry.resetAt<=now)entry={count:0,resetAt:now+900000};entry.count++;loginAttempts.set(ip,entry);return entry.count>10;
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (!sameOrigin(req)) return send(res, 403, { error: "ORIGIN_FORBIDDEN" });
   if (req.method === "GET" && req.url === "/") {
     res.writeHead(200, { "content-type":"text/html; charset=utf-8", "cache-control":"no-store", "content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'" });
