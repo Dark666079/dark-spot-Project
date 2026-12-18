@@ -250,7 +250,9 @@ test("dashboard buttons are aligned, evenly placed and stay inside their control
           b.left >= parentBox.left - 1 && b.right <= parentBox.right + 1 &&
           b.top >= parentBox.top - 1 && b.bottom <= parentBox.bottom + 1
         );
-        const aligned = boxes.length < 2 || Math.max(...boxes.map(b => b.centerY)) - Math.min(...boxes.map(b => b.centerY)) <= 3;
+        const navIsHorizontal = group.name === "navigation buttons" && parent && getComputedStyle(parent).display !== "grid" && getComputedStyle(parent).flexDirection === "row";
+        const centers = boxes.map(b => navIsHorizontal ? b.centerY : (b.left + b.right) / 2);
+        const aligned = boxes.length < 2 || Math.max(...centers) - Math.min(...centers) <= 3;
         return { name: group.name, count: boxes.length, withinParent, aligned };
       });
       const panels = [...document.querySelectorAll(".workspace > .panel")].filter(visible).map(rect);
