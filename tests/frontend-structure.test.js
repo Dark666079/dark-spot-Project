@@ -36,9 +36,10 @@ test("styles are separated by responsibility and loaded in order", () => {
   assert.deepEqual(entry, [
     '@import url("./css/base.css");',
     '@import url("./css/chat.css");',
-    '@import url("./css/auth.css");'
+    '@import url("./css/auth.css");',
+    '@import url("./css/polish.css");'
   ]);
-  for (const file of ["base.css", "chat.css", "auth.css"]) {
+  for (const file of ["base.css", "chat.css", "auth.css", "polish.css"]) {
     assert.ok(fs.existsSync(path.join(root, "client", "css", file)), file + " should exist");
   }
   assert.ok(!read("client/css/base.css").includes("IMG_20261125_032835_749.jpg"));
