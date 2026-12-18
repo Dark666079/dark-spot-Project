@@ -2,6 +2,7 @@ const http = require("node:http");
 const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
 const path = require("node:path");
+const os = require("node:os");
 const fs = require("node:fs");
 const bcrypt = require("bcryptjs");
 const Database = require("better-sqlite3");
@@ -212,7 +213,11 @@ function startTunnel() {
     const finish = (result) => { if(settled)return;settled=true;if(timer)clearTimeout(timer);resolve(result); };
     let proc;
     try {
-      proc = spawn("cloudflared", ["tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:"+APP_PORT], {cwd:ROOT,windowsHide:true,stdio:["ignore","pipe","pipe"]});
+      const candidates = process.platform === "win32"
+        ? [path.join(os.homedir(), "Downloads", "cloudflared-windows-amd64.exe"), path.join(os.homedir(), "Downloads", "cloudflared.exe")]
+        : [];
+      const cloudflaredPath = candidates.find((candidate) => fs.existsSync(candidate)) || "cloudflared";
+      proc = spawn(cloudflaredPath, ["tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:"+APP_PORT], {cwd:ROOT,windowsHide:true,stdio:["ignore","pipe","pipe"]});
     } catch(error) {
       finish({ok:false,message:"Cloudflared نصب نیست. در PowerShell دستور winget install --id Cloudflare.cloudflared -e را اجرا کن."});
       return;
