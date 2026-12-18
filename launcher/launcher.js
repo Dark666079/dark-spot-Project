@@ -217,7 +217,7 @@ function startTunnel() {
         ? [path.join(os.homedir(), "Downloads", "cloudflared-windows-amd64.exe"), path.join(os.homedir(), "Downloads", "cloudflared.exe")]
         : [];
       const cloudflaredPath = candidates.find((candidate) => fs.existsSync(candidate)) || "cloudflared";
-      proc = spawn(cloudflaredPath, ["tunnel", "--no-autoupdate", "--url", "http://127.0.0.1:"+APP_PORT], {cwd:ROOT,windowsHide:true,stdio:["ignore","pipe","pipe"]});
+      proc = spawn(cloudflaredPath, ["tunnel", "--protocol", "http2", "--no-autoupdate", "--url", "http://127.0.0.1:"+APP_PORT], {cwd:ROOT,windowsHide:true,stdio:["ignore","pipe","pipe"]});
     } catch(error) {
       finish({ok:false,message:"Cloudflared نصب نیست. در PowerShell دستور winget install --id Cloudflare.cloudflared -e را اجرا کن."});
       return;
