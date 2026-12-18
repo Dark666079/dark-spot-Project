@@ -71,10 +71,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Opening the local control page...
-start "" cmd /c "ping 127.0.0.1 -n 3 >nul & start http://127.0.0.1:4317"
-call npm run launcher
-
-echo.
-echo Dark Spot control has closed.
-pause
+echo Starting the local control panel...
+start "Dark Spot Control" cmd /k "cd /d ""%~dp0"" && node launcher\launcher.js"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$deadline=(Get-Date).AddSeconds(20); $ready=$false; while((Get-Date) -lt $deadline){ try { $client=[System.Net.Sockets.TcpClient]::new(); $client.Connect('127.0.0.1',4317); $client.Close(); $ready=$true; break } catch { Start-Sleep -Milliseconds 300 } }; if($ready){ Start-Process 'http://127.0.0.1:4317' } else { Write-Host 'Launcher did not start. Check the Dark Spot Control window for the error.'; exit 1 }"
+if errorlevel 1 pause
