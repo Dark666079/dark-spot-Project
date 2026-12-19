@@ -455,3 +455,10 @@ body:has(#chatPanel:not([hidden])) .chat-panel{
     width:16px;
   }
 }
+
+@media(max-width:760px){
+  body:has(#chatPanel:not([hidden])) .app-sidebar{
+    flex-direction:row!important;
+    align-items:center;
+  }
+}
