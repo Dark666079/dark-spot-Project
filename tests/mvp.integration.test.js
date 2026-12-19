@@ -118,6 +118,15 @@ test("MVP HTTP auth, owner permissions, and persistent realtime chat", async (t)
   const ownerCookie = cookieFrom(ownerResponse);
   const owner = (await ownerResponse.json()).user;
   assert.equal(owner.role, "owner");
+
+  const ownerLogin = await request("/api/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ username: "owner_test", password: "owner-password-123" })
+  });
+  assert.equal(ownerLogin.status, 200, "the owner must be able to sign in with the credentials used during setup");
+  assert.equal((await ownerLogin.json()).user.role, "owner");
+
   const secondOwnerSetup = await request("/api/setup", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ username: "second_owner", password: "owner-password-123", setupToken: "test-owner-setup-token-very-long" })

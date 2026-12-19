@@ -32,7 +32,7 @@ body:has(#authPanel:not([hidden])) .auth-panel {
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  background: #000 url("/IMG_20261125_032835_749.jpg") center / 100% 100% no-repeat;
+  background: #000 url("/file.jpg") center / 100% 100% no-repeat;
   box-shadow: none;
 }
 
@@ -293,7 +293,7 @@ body:has(#authPanel:not([hidden])) #authError {
     overflow:visible;
     background:
       linear-gradient(180deg,#05030622 0%,#08050966 34%,#080509f2 63%,#080509 100%),
-      url("/IMG_20261125_032835_749.jpg") center 28% / cover no-repeat;
+      url("/file.jpg") center 28% / cover no-repeat;
   }
   body:has(#authPanel:not([hidden])) .auth-panel>.eyebrow,
   body:has(#authPanel:not([hidden])) .auth-panel>h1,

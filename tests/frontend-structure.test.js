@@ -42,9 +42,10 @@ test("styles are separated by responsibility and loaded in order", () => {
   for (const file of ["base.css", "chat.css", "auth.css", "polish.css"]) {
     assert.ok(fs.existsSync(path.join(root, "client", "css", file)), file + " should exist");
   }
-  assert.ok(!read("client/css/base.css").includes("IMG_20261125_032835_749.jpg"));
+  assert.ok(fs.existsSync(path.join(root, "client", "file.jpg")), "the supplied login artwork should remain in the client assets");
+  assert.ok(!read("client/css/base.css").includes("file.jpg"));
   const authCss = read("client/css/auth.css");
-  assert.ok(authCss.includes('url("/IMG_20261125_032835_749.jpg")'));
+  assert.equal((authCss.match(/url\("\/file\.jpg"\)/g) || []).length, 2, "desktop and portrait login layouts should use the supplied artwork");
   assert.match(authCss, /aspect-ratio:\s*16\s*\/\s*9/);
   assert.match(authCss, /#forgotPasswordButton\s*\{[^}]*position:\s*absolute;[^}]*top:\s*75\.5%/s);
 });
