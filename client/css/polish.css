@@ -495,3 +495,275 @@ body:has(#chatPanel:not([hidden])) footer{
     width:auto!important;
   }
 }
+
+
+/* Interior dashboard — refined gothic control-room visual system. */
+body:has(#chatPanel:not([hidden])) {
+  background:
+    radial-gradient(ellipse at 18% 8%, #65142630 0, transparent 34%),
+    radial-gradient(ellipse at 88% 92%, #35101d24 0, transparent 38%),
+    #070608;
+}
+body:has(#chatPanel:not([hidden])) .chat-panel {
+  position:relative;
+  border:1px solid #55303b;
+  border-radius:18px;
+  background:#0b090c;
+  box-shadow:0 28px 90px #000d,0 0 42px #65132618,inset 0 1px 0 #ffffff0b;
+}
+body:has(#chatPanel:not([hidden])) .chat-panel:before {
+  content:"";
+  position:absolute;
+  z-index:4;
+  inset:0 0 auto;
+  height:2px;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent 4%,#7d172c 25%,#d13a52 50%,#7d172c 75%,transparent 96%);
+  opacity:.9;
+}
+body:has(#chatPanel:not([hidden])) .app-sidebar {
+  background:linear-gradient(180deg,#100b0f 0%,#09080a 72%,#0d090c 100%);
+  border-color:#39232c;
+}
+body:has(#chatPanel:not([hidden])) .sidebar-brand {
+  position:relative;
+  padding:12px 9px 18px;
+  margin:0 0 22px;
+  border-bottom:1px solid #ffffff12;
+  letter-spacing:3.2px;
+  text-shadow:0 0 20px #c51c3840;
+}
+body:has(#chatPanel:not([hidden])) .main-nav {gap:8px}
+body:has(#chatPanel:not([hidden])) .nav-link {
+  min-height:44px;
+  border:1px solid transparent;
+  border-radius:11px;
+  color:#b5a8ae;
+  background:transparent;
+}
+body:has(#chatPanel:not([hidden])) .nav-link:hover {
+  border-color:#482632;
+  background:#24131a;
+  color:#fff;
+}
+body:has(#chatPanel:not([hidden])) .nav-link.active {
+  border-color:#793044;
+  background:linear-gradient(105deg,#651426 0%,#35121c 100%);
+  box-shadow:inset 3px 0 0 #e34b62,0 7px 20px #0005;
+  color:#fff;
+}
+body:has(#chatPanel:not([hidden])) .nav-symbol {
+  display:grid;
+  place-items:center;
+  width:22px;
+  height:22px;
+  flex:none;
+  color:#d5aeb8;
+}
+body:has(#chatPanel:not([hidden])) .nav-symbol svg {
+  width:19px;
+  height:19px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.65;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+body:has(#chatPanel:not([hidden])) .server-status {
+  border:1px solid #3b2830;
+  background:linear-gradient(135deg,#1d151a,#100d10);
+  box-shadow:inset 0 1px 0 #ffffff0a;
+}
+body:has(#chatPanel:not([hidden])) .conversation-rail {
+  background:linear-gradient(180deg,#141014,#0e0b0e);
+  border-color:#33232a;
+}
+body:has(#chatPanel:not([hidden])) .rail-search {
+  border-color:#46303a;
+  background:#0b090c;
+  box-shadow:inset 0 1px 3px #0008;
+}
+body:has(#chatPanel:not([hidden])) .conversation-item.selected {
+  border:1px solid #693040;
+  background:linear-gradient(110deg,#45121e,#261018);
+  box-shadow:inset 3px 0 0 #d33a54;
+}
+body:has(#chatPanel:not([hidden])) .workspace-main {
+  background:
+    radial-gradient(ellipse at 50% 0%,#4b16221b 0,transparent 44%),
+    #0d0b0e;
+}
+body:has(#chatPanel:not([hidden])) .chat-heading {
+  min-height:76px;
+  border-bottom-color:#3a252e;
+  background:linear-gradient(100deg,#171116,#100d10);
+  box-shadow:0 6px 20px #0003;
+}
+body:has(#chatPanel:not([hidden])) .room-avatar {
+  border:1px solid #a33a50;
+  box-shadow:0 0 0 4px #8e1c3020,0 0 22px #b51e3630;
+}
+body:has(#chatPanel:not([hidden])) .messages-heading {
+  padding-top:17px;
+}
+body:has(#chatPanel:not([hidden])) .messages-heading h2 {
+  font-size:14px;
+  letter-spacing:.01em;
+}
+body:has(#chatPanel:not([hidden])) .message {
+  border:1px solid #3a3037;
+  border-radius:14px 14px 14px 5px;
+  background:linear-gradient(145deg,#211b21,#171318);
+  box-shadow:0 6px 18px #0003,inset 0 1px 0 #ffffff08;
+}
+body:has(#chatPanel:not([hidden])) .message.mine {
+  border-color:#793044;
+  border-radius:14px 14px 5px 14px;
+  background:linear-gradient(135deg,#671729,#3c111d);
+  box-shadow:0 7px 20px #4e0b1c45,inset 0 1px 0 #ffffff12;
+}
+body:has(#chatPanel:not([hidden])) .message-form {
+  min-height:58px;
+  border-color:#50313d;
+  border-radius:14px;
+  background:linear-gradient(120deg,#1c151a,#100d11);
+  box-shadow:0 10px 26px #0006,inset 0 1px 0 #ffffff0a;
+}
+body:has(#chatPanel:not([hidden])) .message-form:focus-within {
+  border-color:#a23a51;
+  box-shadow:0 0 0 3px #a51d3820,0 10px 26px #0006;
+}
+body:has(#chatPanel:not([hidden])) .send-button {
+  min-height:40px;
+  padding-inline:17px;
+}
+body:has(#chatPanel:not([hidden])) .members-sidebar {
+  background:linear-gradient(180deg,#100d10,#09080a);
+  border-color:#39232c;
+}
+body:has(#chatPanel:not([hidden])) .members-heading {
+  padding:0 0 13px;
+  border-bottom:1px solid #ffffff12;
+}
+body:has(#chatPanel:not([hidden])) .member-row {
+  padding:8px 7px;
+  border:1px solid #2d232a;
+  border-radius:11px;
+  background:linear-gradient(120deg,#171217,#100d10);
+}
+body:has(#chatPanel:not([hidden])) .member-avatar {
+  border-color:#633344;
+  box-shadow:0 0 0 3px #8f1b3020;
+}
+body:has(#chatPanel:not([hidden])) .call-panel {
+  border-radius:15px;
+  border-color:#663344;
+  background:
+    radial-gradient(ellipse at 90% 0%,#a51d3825,transparent 48%),
+    linear-gradient(145deg,#21161d,#100c10 72%);
+  box-shadow:0 12px 28px #0005,inset 0 1px 0 #ffffff0a;
+}
+body:has(#chatPanel:not([hidden])) .live-pill {
+  border-color:#5a303d;
+  background:#25151c;
+}
+body:has(#chatPanel:not([hidden])) .video-tile {
+  border-color:#593341;
+  border-radius:13px;
+  box-shadow:inset 0 1px 0 #ffffff0b,0 8px 20px #0005;
+}
+body:has(#chatPanel:not([hidden])) .management-tools {
+  margin-top:10px;
+}
+body:has(#chatPanel:not([hidden])) .management-tools summary {
+  padding:11px 13px;
+  font-weight:700;
+}
+body:has(#chatPanel:not([hidden])) .account-tools {
+  border-radius:13px;
+}
+body:has(#chatPanel:not([hidden])) button:not(:disabled):active {
+  transform:translateY(1px);
+}
+@media(min-width:1200px) {
+  body:has(#chatPanel:not([hidden])) .chat-panel {
+    margin:14px auto;
+    height:calc(100svh - 28px);
+  }
+  body:has(#chatPanel:not([hidden])) .app-sidebar,
+  body:has(#chatPanel:not([hidden])) .members-sidebar {
+    padding-top:25px;
+  }
+}
+@media(max-width:1050px) and (min-width:761px) {
+  body:has(#chatPanel:not([hidden])) .chat-panel {
+    grid-template-columns:176px minmax(0,1fr) 205px;
+  }
+  body:has(#chatPanel:not([hidden])) .workspace-main {
+    grid-column:2!important;
+  }
+  body:has(#chatPanel:not([hidden])) .members-sidebar {
+    grid-column:3!important;
+  }
+}
+@media(max-width:760px) {
+  body:has(#chatPanel:not([hidden])) .chat-panel {
+    border-radius:0;
+    border:0;
+  }
+  body:has(#chatPanel:not([hidden])) .app-sidebar {
+    min-height:64px;
+    padding:9px 12px!important;
+    background:linear-gradient(90deg,#140d12,#0b090c);
+    border-bottom:1px solid #56303b!important;
+  }
+  body:has(#chatPanel:not([hidden])) .sidebar-brand {
+    padding:0;
+    margin:0;
+    border:0;
+    font-size:14px!important;
+    letter-spacing:1.8px;
+  }
+  body:has(#chatPanel:not([hidden])) .nav-link {
+    width:39px;
+    height:40px;
+    min-height:40px;
+    border-radius:10px;
+  }
+  body:has(#chatPanel:not([hidden])) .chat-heading {
+    min-height:65px;
+    padding:10px 13px!important;
+  }
+  body:has(#chatPanel:not([hidden])) .call-panel {
+    margin:9px 11px 0!important;
+  }
+  body:has(#chatPanel:not([hidden])) .messages-heading {
+    padding-inline:14px;
+  }
+  body:has(#chatPanel:not([hidden])) .message-form {
+    margin:6px 10px 10px;
+  }
+}
+@media(max-width:420px) {
+  body:has(#chatPanel:not([hidden])) .app-sidebar {
+    padding-inline:7px!important;
+  }
+  body:has(#chatPanel:not([hidden])) .sidebar-brand {
+    font-size:12px!important;
+    letter-spacing:1px;
+  }
+  body:has(#chatPanel:not([hidden])) .nav-link {
+    width:34px;
+    height:37px;
+    min-height:37px;
+    padding:5px!important;
+  }
+  body:has(#chatPanel:not([hidden])) .nav-symbol,
+  body:has(#chatPanel:not([hidden])) .nav-symbol svg {
+    width:18px;
+    height:18px;
+  }
+  body:has(#chatPanel:not([hidden])) .room-identity {
+    gap:8px;
+  }
+}
