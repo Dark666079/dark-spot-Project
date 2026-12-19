@@ -132,7 +132,14 @@ const memberManagementLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "MEMBER_MANAGEMENT_RATE_LIMITED" }
 });
-app.use(express.static(CLIENT_DIR));
+app.use(express.static(CLIENT_DIR, {
+  etag: true,
+  lastModified: true,
+  maxAge: "1h",
+  setHeaders(res, filePath) {
+    if (filePath.endsWith(path.sep + "index.html")) res.setHeader("Cache-Control", "no-cache");
+  }
+}));
 app.use("/api", createInvitationRouter({ db, requireAuth, requireOwner, maxUsers: MAX_USERS }));
 
 const hashInvitation = (token) => crypto.createHash("sha256").update(token).digest("hex");

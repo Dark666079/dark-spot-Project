@@ -13,5 +13,8 @@ let videoBlockedByHost = false;
 const peerConnections = new Map();
 const remoteTiles = new Map();
 const memberMediaStates = new Map();
-const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+const iceServers = [
+  { urls: "stun:stun.cloudflare.com:3478" },
+  { urls: "stun:stun.l.google.com:19302" }
+];
 const $ = (id) => document.getElementById(id);

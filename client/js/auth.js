@@ -20,6 +20,7 @@ function showAuthStep() {
 }
 
 async function authenticate(mode) {
+  if (!$("authForm").reportValidity()) return;
   $("authError").textContent = "";
   const username = $("username").value.trim();
   const password = $("password").value;

@@ -347,3 +347,36 @@ button:active:not(:disabled){filter:brightness(.92)}
   .call-controls{gap:5px}
   .call-controls button{font-size:10px;padding:7px 8px}
 }
+
+
+/* Dark-Spot dashboard refinement: consistent surfaces, readable hierarchy and adaptive call tiles. */
+.chat-panel{isolation:isolate}
+.app-sidebar,.conversation-rail,.members-sidebar{box-shadow:inset 0 1px 0 #ffffff08}
+.workspace-main{min-width:0}
+.chat-heading,.messages-heading{flex-shrink:0}
+.account-tools{background:linear-gradient(145deg,#171116,#0d0a0d);border-color:#422a34;box-shadow:inset 0 1px 0 #ffffff08,0 8px 24px #0005}
+.management-tools{border-color:#3b2931}
+.management-tools summary{border:1px solid #392832;border-radius:10px;background:linear-gradient(135deg,#171116,#100c10)}
+.management-tools[open] summary{border-color:#713044;color:#fff}
+.call-panel{background:radial-gradient(ellipse at 85% 0%,#6f1a2a24,transparent 55%),linear-gradient(145deg,#1b1419,#0d0a0d);border-color:#59303d}
+.call-controls{align-items:center}
+.call-controls .primary{box-shadow:0 5px 16px #a5163233}
+.video-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));align-items:stretch}
+.video-tile{min-width:0;aspect-ratio:16/10;min-height:110px;background:radial-gradient(circle at 50% 35%,#24151d,#09080a 72%)}
+.video-tile video{display:block;min-height:0;object-fit:cover}
+.video-tile .video-placeholder{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;background:linear-gradient(145deg,#171016,#09080b);color:#c4b2ba}
+.video-tile .video-placeholder[hidden]{display:none}
+.video-tile .video-label{max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #ffffff20}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #f06a80;outline-offset:2px}
+@media(min-width:1200px){.video-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.call-panel{padding:17px 18px}.chat-heading{padding-inline:22px}}
+@media(max-width:760px){
+  .video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .video-tile{min-height:92px}
+  .call-panel{max-height:38vh}
+  .account-tools{border-radius:12px}
+}
+@media(max-width:420px){
+  .video-grid{grid-template-columns:1fr 1fr}
+  .video-tile{min-height:84px}
+  .video-tile .video-label{font-size:9px;padding:3px 6px}
+}
