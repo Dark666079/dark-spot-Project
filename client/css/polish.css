@@ -462,3 +462,10 @@ body:has(#chatPanel:not([hidden])) .chat-panel{
     align-items:center;
   }
 }
+
+@media(max-width:760px){
+  body:has(#chatPanel:not([hidden])) .main-nav{
+    flex-direction:row!important;
+    align-items:center;
+  }
+}
