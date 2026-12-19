@@ -390,12 +390,12 @@ body:has(#chatPanel:not([hidden])) .shell{
 body:has(#chatPanel:not([hidden])) .topbar{
   display:none;
 }
-body:has(#chatPanel:not([hidden])) .chat-panel{
+body:has(#chatPanel:not([hidden])) #chatPanel{
   width:min(1560px,calc(100% - 28px));
   min-width:0;
 }
 @media(max-width:1050px) and (min-width:761px){
-  body:has(#chatPanel:not([hidden])) .chat-panel{
+  body:has(#chatPanel:not([hidden])) #chatPanel{
     grid-template-columns:165px minmax(0,1fr) 190px;
   }
   body:has(#chatPanel:not([hidden])) .conversation-rail{
@@ -413,7 +413,7 @@ body:has(#chatPanel:not([hidden])) .chat-panel{
   }
 }
 @media(max-width:760px){
-  body:has(#chatPanel:not([hidden])) .chat-panel{
+  body:has(#chatPanel:not([hidden])) #chatPanel{
     width:100%;
     grid-template-columns:minmax(0,1fr);
     grid-template-rows:auto minmax(0,1fr);
@@ -504,14 +504,14 @@ body:has(#chatPanel:not([hidden])) {
     radial-gradient(ellipse at 88% 92%, #35101d24 0, transparent 38%),
     #070608;
 }
-body:has(#chatPanel:not([hidden])) .chat-panel {
+body:has(#chatPanel:not([hidden])) #chatPanel {
   position:relative;
   border:1px solid #55303b;
   border-radius:18px;
   background:#0b090c;
   box-shadow:0 28px 90px #000d,0 0 42px #65132618,inset 0 1px 0 #ffffff0b;
 }
-body:has(#chatPanel:not([hidden])) .chat-panel:before {
+body:has(#chatPanel:not([hidden])) #chatPanel:before {
   content:"";
   position:absolute;
   z-index:4;
@@ -686,7 +686,7 @@ body:has(#chatPanel:not([hidden])) button:not(:disabled):active {
   transform:translateY(1px);
 }
 @media(min-width:1200px) {
-  body:has(#chatPanel:not([hidden])) .chat-panel {
+  body:has(#chatPanel:not([hidden])) #chatPanel {
     margin:14px auto;
     height:calc(100svh - 28px);
   }
@@ -696,7 +696,7 @@ body:has(#chatPanel:not([hidden])) button:not(:disabled):active {
   }
 }
 @media(max-width:1050px) and (min-width:761px) {
-  body:has(#chatPanel:not([hidden])) .chat-panel {
+  body:has(#chatPanel:not([hidden])) #chatPanel {
     grid-template-columns:176px minmax(0,1fr) 205px;
   }
   body:has(#chatPanel:not([hidden])) .workspace-main {
@@ -707,7 +707,7 @@ body:has(#chatPanel:not([hidden])) button:not(:disabled):active {
   }
 }
 @media(max-width:760px) {
-  body:has(#chatPanel:not([hidden])) .chat-panel {
+  body:has(#chatPanel:not([hidden])) #chatPanel {
     border-radius:0;
     border:0;
   }
@@ -774,7 +774,7 @@ body:has(#chatPanel:not([hidden])) { overflow:hidden; background:#050407; }
 body:has(#chatPanel:not([hidden])) .shell { width:100%; height:100svh; min-height:0; margin:0; }
 body:has(#chatPanel:not([hidden])) .topbar,
 body:has(#chatPanel:not([hidden])) footer { display:none; }
-body:has(#chatPanel:not([hidden])) .chat-panel {
+body:has(#chatPanel:not([hidden])) #chatPanel {
   width:100%; height:100svh; min-height:0; margin:0; padding:0;
   display:grid; grid-template-columns:228px minmax(0,1fr);
   grid-template-rows:minmax(0,1fr) 116px; gap:0;
@@ -947,7 +947,7 @@ body:has(#chatPanel:not([hidden])) .management-tools {
 }
 body:has(#chatPanel:not([hidden])) .management-tools summary { padding:9px 13px; }
 @media(max-width:1050px) and (min-width:761px) {
-  body:has(#chatPanel:not([hidden])) .chat-panel { grid-template-columns:190px minmax(0,1fr); }
+  body:has(#chatPanel:not([hidden])) #chatPanel { grid-template-columns:190px minmax(0,1fr); }
   body:has(#chatPanel:not([hidden])) .workspace-main { grid-template-columns:minmax(0,1fr) minmax(0,.9fr); padding-inline:12px; }
   body:has(#chatPanel:not([hidden])) .dashboard-status-strip { gap:7px; padding-inline:12px; }
   body:has(#chatPanel:not([hidden])) .dashboard-stat { padding:8px; }
@@ -955,7 +955,7 @@ body:has(#chatPanel:not([hidden])) .management-tools summary { padding:9px 13px;
 }
 @media(max-width:760px) {
   body:has(#chatPanel:not([hidden])) { overflow:auto; }
-  body:has(#chatPanel:not([hidden])) .chat-panel {
+  body:has(#chatPanel:not([hidden])) #chatPanel {
     height:auto; min-height:100svh; overflow:visible;
     display:flex; flex-direction:column;
   }
