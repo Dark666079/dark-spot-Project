@@ -55,7 +55,8 @@ test("sign-in and account creation are distinct states", () => {
   const auth = read("client/js/auth.js");
   assert.match(auth, /function setAuthMode\(mode\)/);
   assert.match(auth, /authenticate\(authMode\)/);
-  assert.match(auth, /\$\("loginButton"\)\.addEventListener\("click", \(\) => authenticate\("login"\)\)/);
+  assert.match(html, /class="password-field"/);
+  assert.match(auth, /\$\("loginButton"\)\.addEventListener\("click", \(\) => \{\s*if \(authMode === "register"\) setAuthMode\("login"\);\s*else authenticate\("login"\);\s*\}\);/);
 });
 
 test("account recovery is separate from account creation and explains verification", () => {
