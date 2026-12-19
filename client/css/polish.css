@@ -380,3 +380,78 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
   .video-tile{min-height:84px}
   .video-tile .video-label{font-size:9px;padding:3px 6px}
 }
+
+/* Dashboard grid corrections: release the login shell width and keep every breakpoint in its intended grid track. */
+body:has(#chatPanel:not([hidden])) .shell{
+  width:100%;
+  max-width:none;
+  min-height:100svh;
+}
+body:has(#chatPanel:not([hidden])) .topbar{
+  display:none;
+}
+body:has(#chatPanel:not([hidden])) .chat-panel{
+  width:min(1560px,calc(100% - 28px));
+  min-width:0;
+}
+@media(max-width:1050px) and (min-width:761px){
+  body:has(#chatPanel:not([hidden])) .chat-panel{
+    grid-template-columns:165px minmax(0,1fr) 190px;
+  }
+  body:has(#chatPanel:not([hidden])) .conversation-rail{
+    display:none!important;
+  }
+  body:has(#chatPanel:not([hidden])) .workspace-main{
+    grid-column:2!important;
+    grid-row:1!important;
+    min-width:0;
+  }
+  body:has(#chatPanel:not([hidden])) .members-sidebar{
+    grid-column:3!important;
+    grid-row:1!important;
+    min-width:0;
+  }
+}
+@media(max-width:760px){
+  body:has(#chatPanel:not([hidden])) .chat-panel{
+    width:100%;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  body:has(#chatPanel:not([hidden])) .app-sidebar{
+    grid-column:1!important;
+    grid-row:1!important;
+    width:100%;
+    min-width:0;
+  }
+  body:has(#chatPanel:not([hidden])) .workspace-main{
+    grid-column:1!important;
+    grid-row:2!important;
+    width:100%;
+    min-width:0;
+  }
+  body:has(#chatPanel:not([hidden])) .conversation-rail,
+  body:has(#chatPanel:not([hidden])) .members-sidebar{
+    display:none!important;
+  }
+}
+@media(max-width:360px){
+  body:has(#chatPanel:not([hidden])) .app-sidebar{
+    gap:4px;
+    padding-inline:8px!important;
+  }
+  body:has(#chatPanel:not([hidden])) .sidebar-brand{
+    font-size:13px!important;
+    letter-spacing:1px;
+    margin-inline:2px;
+  }
+  body:has(#chatPanel:not([hidden])) .main-nav{
+    gap:2px!important;
+  }
+  body:has(#chatPanel:not([hidden])) .nav-link{
+    padding:6px!important;
+  }
+  body:has(#chatPanel:not([hidden])) .nav-symbol{
+    width:16px;
+  }
+}
