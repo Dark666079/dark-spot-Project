@@ -81,7 +81,10 @@ $("authForm").addEventListener("submit", (event) => {
   event.preventDefault();
   authenticate(authMode);
 });
-$("loginButton").addEventListener("click", () => authenticate("login"));
+$("loginButton").addEventListener("click", () => {
+  if (authMode === "register") setAuthMode("login");
+  else authenticate("login");
+});
 $("registerButton").addEventListener("click", () => {
   if (authMode === "register") authenticate("register");
   else setAuthMode("register");
