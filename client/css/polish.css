@@ -469,3 +469,7 @@ body:has(#chatPanel:not([hidden])) .chat-panel{
     align-items:center;
   }
 }
+
+body:has(#chatPanel:not([hidden])) footer{
+  display:none;
+}
