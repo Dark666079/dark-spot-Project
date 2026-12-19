@@ -473,3 +473,25 @@ body:has(#chatPanel:not([hidden])) .chat-panel{
 body:has(#chatPanel:not([hidden])) footer{
   display:none;
 }
+
+@media(max-width:360px){
+  body:has(#chatPanel:not([hidden])) .sidebar-brand{
+    flex:0 0 auto;
+    margin:0 2px!important;
+  }
+  body:has(#chatPanel:not([hidden])) .main-nav{
+    flex:1;
+    min-width:0;
+    justify-content:space-between;
+    gap:0!important;
+  }
+  body:has(#chatPanel:not([hidden])) .nav-link{
+    flex:1;
+    min-width:0;
+    justify-content:center;
+    padding:5px 3px!important;
+  }
+  body:has(#chatPanel:not([hidden])) .nav-symbol{
+    width:auto!important;
+  }
+}
